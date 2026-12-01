@@ -154,7 +154,13 @@ function render(){
     d.append(head,el("small",{textContent:l.src}),t);return d;
   }));update();
 }
-function playLine(l){const a=audio(),n=a.createBufferSource();n.buffer=l.buf;n.connect(a.destination);n.start()}
+async function playLine(l){
+  const a=await audio();
+  const n=a.createBufferSource();
+  n.buffer=l.buf;
+  n.connect(a.destination);
+  n.start();
+}
 $("all").onchange=()=>{lines.forEach(l=>l.sel=$("all").checked);render()};
 $("vf").onchange=e=>{const f=e.target.files[0];if(!f)return;file=f;sound=null;lines.forEach(l=>l.buf=null);
   URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);$("vn").textContent=$("title").textContent=f.name;$("s1").classList.add("ok");$("open").disabled=false;say("Video ready.")};
@@ -203,11 +209,12 @@ async function translate(text,from,to){
   catch{const r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`),j=await r.json();
     if(Number(j.responseStatus)!==200)throw new Error("Translation services failed. Try again later.");return j.responseData.translatedText}
 }
-function trim(b){
+async function trim(b){
+  const aCtx=await audio();
   const d=b.getChannelData(0);let a=0,z=d.length-1;
   while(a<z&&Math.abs(d[a])<.004)a++;while(z>a&&Math.abs(d[z])<.004)z--;
   a=Math.max(0,a-Math.round(b.sampleRate*.03));z=Math.min(d.length,z+Math.round(b.sampleRate*.08));
-  const out=audio().createBuffer(1,Math.max(1,z-a),b.sampleRate);out.copyToChannel(d.slice(a,z),0);return out;
+  const out=aCtx.createBuffer(1,Math.max(1,z-a),b.sampleRate);out.copyToChannel(d.slice(a,z),0);return out;
 }
 async function edge(text,rate,voice){
   let fail;
@@ -218,8 +225,9 @@ async function edge(text,rate,voice){
       if(!r.ok)throw new Error(r.status+" "+await r.text());
       const arr=await r.arrayBuffer();
       if(!arr.byteLength)throw new Error("Empty audio payload");
-      const clip=await audio().decodeAudioData(arr.slice(0));
-      return $("cut").checked?trim(clip):clip;
+      const aCtx=await audio();
+      const clip=await aCtx.decodeAudioData(arr.slice(0));
+      return $("cut").checked?await trim(clip):clip;
     }catch(e){fail=e;await new Promise(f=>setTimeout(f,3000))}
   }
   throw new Error("Voice server: "+fail.message);
@@ -238,7 +246,11 @@ function wav(data,rate){
   data.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Uint8Array(b.buffer);
 }
 const b64=u=>new Promise(f=>{const r=new FileReader();r.onload=()=>f(r.result.split(",")[1]);r.readAsDataURL(new Blob([u]))});
-const audio=()=>{ctx||=new AudioContext();if(ctx.state==="suspended")ctx.resume();return ctx};
+async function audio(){
+  ctx||=new (window.AudioContext||window.webkitAudioContext)();
+  if(ctx.state==="suspended")await ctx.resume();
+  return ctx;
+}
 async function task(fn){
   if(busy)return;halt();busy=true;
   const els=[...document.querySelectorAll("#bar button,#more,#play,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear")];els.forEach(e=>e.disabled=true);
@@ -249,7 +261,8 @@ async function extract(){
   if(v.duration>420)throw new Error("Use a video under 7 minutes");
   say("Extracting audio from video...");
   let full;
-  try{full=await audio().decodeAudioData(await file.arrayBuffer())}
+  const aCtx=await audio();
+  try{full=await aCtx.decodeAudioData(await file.arrayBuffer())}
   catch{throw new Error("Cannot read the sound in this video. It may have no audio, or use a format this phone cannot open.")}
   const off=new OfflineAudioContext(1,Math.ceil(full.duration*16000),16000),n=off.createBufferSource();
   n.buffer=full;n.connect(off.destination);n.start();
@@ -306,41 +319,132 @@ $("gen").onclick=()=>{
 };
 $("halt").onclick=()=>{stopped=true;$("halt").disabled=true;say("Stopping after this line...")};
 function halt(){
-  v.pause();if(!session)return;const s=session;session=null;
-  s.nodes.forEach(n=>{try{n.stop()}catch{}});cancelAnimationFrame(s.raf);s.out.disconnect();v.onended=null;v.muted=false;s.done?.();
+  try{v.pause()}catch{}
+  if(!session)return;
+  const s=session;session=null;
+  s.nodes.forEach(n=>{try{n.stop()}catch{}});
+  cancelAnimationFrame(s.raf);
+  try{s.out.disconnect()}catch{}
+  v.onended=null;
+  v.muted=false;
+  s.done?.();
+}
+function pickRecorderType(){
+  if(typeof MediaRecorder==="undefined")return "";
+  const types=[
+    "video/webm;codecs=vp8,opus",
+    "video/webm;codecs=vp9,opus",
+    "video/webm",
+    "video/mp4;codecs=avc1,mp4a.40.2",
+    "video/mp4"
+  ];
+  return types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch{return false}})||"";
 }
 async function run(record){
+  if(!file||!v.src)return say("Pick a video first");
   if(!lines.some(l=>l.buf))return say("Tap Generate first");
-  halt();const a=audio(),out=a.createGain(),s=session={nodes:[],out,raf:0};
-  let rec=null,chunks=[],canvas;
-  v.muted=true;v.currentTime=0;await new Promise(f=>setTimeout(f,300));
+  halt();
+  const a=await audio();
+  const out=a.createGain();
+  const s=session={nodes:[],out,raf:0};
+  let rec=null,chunks=[],canvas=null,dest=null,stream=null;
+
+  // Mute original video element audio so only the mixed WebAudio output plays
+  v.pause();
+  v.muted=true;
+  v.volume=0;
+  v.currentTime=0;
+  await new Promise(f=>{
+    let done=false;
+    const ok=()=>{if(done)return;done=true;v.removeEventListener("seeked",ok);f()};
+    v.addEventListener("seeked",ok,{once:true});
+    setTimeout(ok,400);
+  });
+
   if(record){
-    canvas=document.createElement("canvas");canvas.width=v.videoWidth;canvas.height=v.videoHeight;
-    const g=canvas.getContext("2d"),draw=()=>{g.drawImage(v,0,0);s.raf=requestAnimationFrame(draw)};draw();
-    const dest=a.createMediaStreamDestination();out.connect(dest);
-    const stream=new MediaStream([...canvas.captureStream(30).getTracks(),...dest.stream.getTracks()]);
-    const type=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
-    rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:5e6});rec.ondataavailable=e=>chunks.push(e.data);
+    if(typeof MediaRecorder==="undefined")throw new Error("Video export is not supported in this browser");
+    const w=v.videoWidth||1280,h=v.videoHeight||720;
+    canvas=document.createElement("canvas");
+    canvas.width=w;
+    canvas.height=h;
+    const g=canvas.getContext("2d");
+    const draw=()=>{
+      if(session!==s)return;
+      if(v.readyState>=2)g.drawImage(v,0,0,w,h);
+      s.raf=requestAnimationFrame(draw);
+    };
+    draw();
+    dest=a.createMediaStreamDestination();
+    out.connect(dest);
+    const vStream=canvas.captureStream?canvas.captureStream(30):canvas.mozCaptureStream?canvas.mozCaptureStream(30):null;
+    if(!vStream)throw new Error("Canvas recording is not supported in this browser");
+    stream=new MediaStream([...vStream.getVideoTracks(),...dest.stream.getAudioTracks()]);
+    const type=pickRecorderType();
+    const opts=type?{mimeType:type,videoBitsPerSecond:4e6}:{videoBitsPerSecond:4e6};
+    rec=new MediaRecorder(stream,opts);
+    rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
   }
+
   out.connect(a.destination);
-  try{const orig=await a.decodeAudioData(await file.arrayBuffer()),n=a.createBufferSource(),g=a.createGain();
-    n.buffer=orig;g.gain.value=Number($("bg").value);n.connect(g).connect(out);s.nodes.push(n)}catch{}
-  await v.play();if(session!==s)return;rec?.start(1000);
-  const t0=a.currentTime;s.nodes[0]?.start(t0);
-  lines.forEach((l,i)=>{if(!l.buf)return;const n=a.createBufferSource(),next=lines[i+1]?.start??v.duration;
-    n.buffer=l.buf;n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
-    n.connect(out);n.start(t0+l.start);s.nodes.push(n)});
-  await new Promise(done=>{s.done=done;v.onended=halt;if(rec)say("Exporting... keep this screen open")});
+
+  // Mix original background audio at configured level
+  const bgLevel=Number($("bg").value);
+  if(bgLevel>0){
+    try{
+      const orig=await a.decodeAudioData(await file.arrayBuffer());
+      const n=a.createBufferSource(),g=a.createGain();
+      n.buffer=orig;
+      g.gain.value=bgLevel;
+      n.connect(g).connect(out);
+      s.nodes.push(n);
+    }catch{}
+  }
+
+  await v.play();
+  if(session!==s)return;
+  if(rec)rec.start(250);
+
+  const t0=a.currentTime;
+  s.nodes[0]?.start(t0);
+  lines.forEach((l,i)=>{
+    if(!l.buf)return;
+    const n=a.createBufferSource();
+    const next=lines[i+1]?.start??(v.duration||l.end);
+    n.buffer=l.buf;
+    n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
+    n.connect(out);
+    n.start(t0+Math.max(0,l.start));
+    s.nodes.push(n);
+  });
+
+  say(record?"Exporting video... keep this screen open":"Playing preview with dubbed audio...");
+  await new Promise(done=>{s.done=done;v.onended=halt});
+
   if(!rec)return;
-  const complete=v.ended;await new Promise(f=>{rec.onstop=f;rec.stop()});
-  if(!complete)return say("Export cancelled");
-  const link=document.createElement("a"),ext=rec.mimeType.includes("mp4")?"mp4":"webm";
-  link.href=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));link.download="dubbed."+ext;link.textContent="⬇ Save dubbed."+ext;link.style.color="#a5b4fc";
-  $("msg").replaceChildren(link);link.click();
+  const complete=v.ended||v.currentTime>=(v.duration-0.15);
+  await new Promise(f=>{
+    if(rec.state==="inactive")return f();
+    rec.onstop=f;
+    try{rec.stop()}catch{f()}
+  });
+  stream?.getTracks().forEach(t=>t.stop());
+
+  if(!complete||!chunks.length)return say("Export cancelled or no video recorded");
+  const mime=rec.mimeType||"video/webm";
+  const ext=mime.includes("mp4")?"mp4":"webm";
+  const blob=new Blob(chunks,{type:mime});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="dubbed."+ext;
+  link.textContent="⬇ Save dubbed."+ext+" ("+(blob.size/1048576).toFixed(1)+" MB)";
+  link.style.color="#a5b4fc";
+  $("msg").replaceChildren(link);
+  link.click();
 }
 $("play").onclick=()=>run(false).catch(e=>say("Error: "+e.message));
 $("exp").onclick=()=>task(()=>run(true));
 v.onpause=()=>{if(session&&!v.ended)halt()};
-v.ontimeupdate=()=>{[...$("list").children].forEach((d,i)=>d.classList.toggle("on",v.currentTime>=lines[i].start&&v.currentTime<lines[i].end))};
+v.ontimeupdate=()=>{[...$("list").children].forEach((d,i)=>d.classList.toggle("on",lines[i]&&v.currentTime>=lines[i].start&&v.currentTime<lines[i].end))};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
