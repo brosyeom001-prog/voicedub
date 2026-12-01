@@ -4,22 +4,22 @@
 <meta name="theme-color" content="#0f1117"><title>VoiceDub Studio</title>
 <link rel="manifest" href="manifest.json">
 <style>
-*{box-sizing:border-box}[hidden]{display:none!important}
+:root{--a:#6366f1}*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#0f1117;color:#e8e9ee;font-family:system-ui,"Noto Sans Khmer",sans-serif}
 section{padding:14px 14px 150px}header{display:flex;gap:10px;align-items:center;margin-bottom:12px}header b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 button,select,input,textarea,.step{font:inherit;color:inherit;background:#222632;border:1px solid #333846;border-radius:12px;padding:11px}
-button.main{background:#6366f1;border-color:#6366f1;font-weight:600}button:disabled{opacity:.4}
+button.main{background:var(--a);border-color:var(--a);font-weight:600}button:disabled{opacity:.4}
 .wide{width:100%;margin-top:10px}
 .step{display:block;padding:18px;margin-top:10px}.step small{display:block;color:#9aa0ae;word-break:break-all}.step.ok{border-color:#10b981}
 .hero{text-align:center;padding:30px 0}.hero div{font-size:64px}
 video{width:100%;max-height:34vh;background:#000;border-radius:12px}
 .row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1;min-width:0}
-#count{color:#9aa0ae;margin:10px 0}
-.line{background:#171a22;border:1px solid #2a2e3a;border-radius:12px;padding:10px;margin-bottom:8px}.line.on{border-color:#6366f1}
+#stats{margin:10px 2px}#count{color:#9aa0ae}#picked{color:#a5b4fc;font-size:13px}.big b,.big small{display:block;font-size:14px}.big small{font-size:12px;opacity:.8;min-height:16px}.blue{background:#16303d;color:#38bdf8}.green{background:#12302a;color:#34d399}
+.line{background:#171a22;border:1px solid #2a2e3a;border-radius:12px;padding:10px;margin-bottom:8px}.line.on{border-color:var(--a)}.line.sel{background:#1b1d36}.head{display:flex;gap:8px;align-items:center}.head input{width:22px;height:22px}.head small{flex:1}.head button{padding:6px 10px}.delay{color:#f43f5e;font-size:12px;font-weight:600}#prog{display:flex;gap:8px;align-items:center}#prog progress{flex:1}
 .line small{color:#9aa0ae}textarea{width:100%;margin-top:6px;resize:vertical}
 footer{position:fixed;left:0;right:0;bottom:0;background:#171a22;padding:8px 10px}footer .row{margin:6px 0 0}
 #msg{font-size:13px;text-align:center;max-height:60px;overflow:auto}
-dialog{background:#171a22;color:inherit;border:1px solid #333846;border-radius:14px;width:92%}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}dialog textarea{-webkit-text-security:disc}dialog input,dialog select{width:100%;margin:4px 0 10px}
+dialog{background:#0f1117;color:inherit;border:0;width:100%;height:100%;max-width:560px;max-height:100%;padding:14px}.card{background:#171a22;border:1px solid #2a2e3a;border-radius:16px;padding:14px;margin-bottom:10px;display:block}h4{color:#6b7280;letter-spacing:2px;margin:16px 4px 8px}small{display:block;color:#9aa0ae}.head small,summary small{display:block}hr{border:0;border-top:1px solid #2a2e3a;margin:14px 0}.sw{display:flex;gap:12px;align-items:center}.sw span{flex:1}.sw input{appearance:none;width:52px;height:30px;border-radius:15px;margin:0;padding:0;flex:none;background:radial-gradient(circle at 15px 50%,#fff 10px,#444a5a 11px)}.sw input:checked{background:radial-gradient(circle at 37px 50%,#fff 10px,var(--a) 11px)}#themes{display:flex;justify-content:space-around}#themes button{width:42px;height:42px;border-radius:50%;border:3px solid #2a2e3a}#themes button.on{border-color:#fff}#vname{float:right;color:var(--a)}#bgv{float:right}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}dialog textarea{-webkit-text-security:disc}dialog input,dialog select{width:100%;margin:4px 0 10px}
 </style></head><body>
 <section id="home">
 <header><b>VOICEDUB STUDIO</b><button class="gear" aria-label="Settings">⚙</button></header>
@@ -33,21 +33,26 @@ dialog{background:#171a22;color:inherit;border:1px solid #333846;border-radius:1
 <header><button id="back" aria-label="Back">←</button><b id="title"></b><button class="gear" aria-label="Settings">⚙</button></header>
 <video id="v" controls playsinline></video>
 <div class="row"><select id="from" aria-label="Video language"></select><select id="to" aria-label="Dub language"></select></div>
-<div class="row"><button id="saveAudio" disabled>⬇ Audio</button><button id="saveSrt" disabled>⬇ SRT</button></div><div id="count"></div><div id="list"></div>
+<div class="row"><button id="play">▶ Preview</button><button id="saveAudio" disabled>⬇ Audio</button><button id="saveSrt" disabled>⬇ SRT</button><button id="more" aria-label="Audio, SRT and import">⋮</button></div><label class="head" id="stats"><input id="all" type="checkbox" aria-label="Select all"><small id="count"></small><span id="picked"></span></label><div id="list"></div>
 </section>
-<footer><div id="msg" role="status">Pick a video to start.</div>
+<footer><div id="msg" role="status">Pick a video to start.</div><div id="prog" hidden><progress id="pbar"></progress><span id="pnum"></span><button id="halt">Stop</button></div>
 <div id="bar" hidden>
-<div class="row"><button id="ext" class="main">1 Audio</button><button id="trans">2 SRT</button><label><button id="imp" style="width:100%">Import</button></label></div>
-<div class="row"><button id="tr">3 Translate</button><button id="gen">4 Voice</button><button id="play">▶ Preview</button><button id="exp">5 Export</button></div>
+<div class="row" id="start"><button id="ext" class="main">1 Audio</button><button id="trans">2 SRT</button><button id="imp">Import</button></div>
+<div class="row" id="steps" hidden><button id="tr" class="big blue">文A<b>Translate</b><small id="trn"></small></button><button id="gen" class="big main">🎙<b>Generate</b><small id="genn"></small></button><button id="exp" class="big green">🎬<b>Export video</b><small id="expn"></small></button></div>
 </div></footer>
 <dialog id="set"><form method="dialog">
-<label>Gemini API keys, one per line (transcribe only)<textarea id="keys" rows="4" autocomplete="off" spellcheck="false" placeholder="key 1&#10;key 2&#10;key 3"></textarea></label>
-<label>Transcribe model</label><div class="chips" id="models"></div>
+<header><button aria-label="Back">←</button><b>Settings</b></header>
+<details class="card"><summary>✨ Transcribe with<small id="mname"></small></summary><div class="chips" id="models"></div></details>
+<div class="card"><label>Gemini API keys, one per line (transcribe only)<textarea id="keys" rows="3" autocomplete="off" spellcheck="false" placeholder="key 1&#10;key 2"></textarea></label>
 <label>Voice server link (Edge TTS)<input id="server" type="url" placeholder="https://your-name.onrender.com"></label>
-<button type="button" id="test" class="wide">Test voice server</button><p id="tested" role="status"></p>
-<label>Voice<select id="voice"></select></label>
-<label>Original sound volume<input id="bg" type="range" min="0" max="1" step="0.05" value="0.1"></label>
-<button class="main wide">Close</button></form></dialog>
+<button type="button" id="test" class="wide">Test voice server</button><p id="tested" role="status"></p></div>
+<h4>AUDIO</h4>
+<div class="card"><label class="sw"><span>Cut the delay<small>Trims the silence around each voice clip so the dub starts on time.</small></span><input id="cut" type="checkbox" role="switch"></label>
+<hr><div>Voice <b id="vname"></b></div><div class="row"><button type="button" id="female">♀ Female</button><button type="button" id="male">♂ Male</button></div>
+<small>Used for every line unless you switch it in the editor.</small><select id="voice" hidden></select>
+<hr><label>Original sound <b id="bgv"></b><input id="bg" type="range" min="0" max="1" step="0.05" value="0.1"></label><small>Includes the original speech, in preview and export.</small></div>
+<h4>COLOUR THEME</h4><div class="card" id="themes"></div>
+<button class="main wide">Done</button></form></dialog>
 <script>
 const $=id=>document.getElementById(id);
 const LANGS={
@@ -70,19 +75,30 @@ for(const k in DEF){$(k).value=store.get(k,DEF[k]);$(k).oninput=()=>store.set(k,
 const MODELS=[["gemini-3.8-flash","3.8 Flash"],["gemini-3.6-flash","3.6 Flash"],["gemini-3.5-flash-lite","3.5 Flash-Lite"],["gemini-3.1-flash-lite","3.1 Flash-Lite"]];
 let model=store.get("model",MODELS[0][0]);
 function chips(){$("models").replaceChildren(...MODELS.map(([id,n])=>{const b=document.createElement("button");b.type="button";b.textContent=(id===model?"✓ ":"")+n;
-  if(id===model)b.className="main";b.onclick=()=>{model=id;store.set("model",id);chips()};return b}))}
+  if(id===model){b.className="main";$("mname").textContent="Gemini "+n}b.onclick=()=>{model=id;store.set("model",id);chips()};return b}))}
 chips();
 function voices(){const list=LANGS[$("to").value][1],saved=store.get("voice-"+$("to").value,list[0]);
-  $("voice").replaceChildren(...list.map(v=>new Option(v.split("-")[2].replace("Neural","")+" ("+$("to").value+")",v)));$("voice").value=saved}
+  $("voice").replaceChildren(...list.map(v=>new Option(v.split("-")[2].replace("Neural","")+" ("+$("to").value+")",v)));$("voice").value=saved;sexUI()}
+function sexUI(){const m=LANGS[$("to").value][1].indexOf($("voice").value)===1;
+  $("female").className=m?"":"main";$("male").className=m?"main":"";$("vname").textContent=$("voice").value.split("-")[2].replace("Neural","")}
 voices();
-$("voice").onchange=()=>{store.set("voice-"+$("to").value,$("voice").value);lines.forEach(l=>l.buf=null);update()};
+function setSex(i){$("voice").value=LANGS[$("to").value][1][i];store.set("voice-"+$("to").value,$("voice").value);sexUI();lines.forEach(l=>{if(l.g===undefined)l.buf=null});render()}
+$("female").onclick=()=>setSex(0);$("male").onclick=()=>setSex(1);
+$("cut").checked=store.get("cut","1")==="1";
+$("cut").onchange=()=>{store.set("cut",$("cut").checked?"1":"0");lines.forEach(l=>l.buf=null);render()};
+const percent=()=>$("bgv").textContent=Math.round($("bg").value*100)+"%";percent();$("bg").addEventListener("input",percent);
+const COLOURS=["#6366f1","#8b5cf6","#0ea5e9","#14b8a6","#f43f5e"];
+function theme(c){document.documentElement.style.setProperty("--a",c);store.set("theme",c);
+  [...$("themes").children].forEach(b=>b.classList.toggle("on",b.dataset.c===c))}
+$("themes").replaceChildren(...COLOURS.map((c,i)=>{const b=document.createElement("button");b.type="button";b.dataset.c=c;b.style.background=c;b.ariaLabel="Theme "+(i+1);b.onclick=()=>theme(c);return b}));
+theme(store.get("theme",COLOURS[0]));
 const server=()=>$("server").value.trim().replace(/\/+$/,"");
 $("test").onclick=async()=>{$("tested").textContent="Testing... a sleeping server can take a minute";
   try{const r=await fetch(server()+"/tts?voice=km-KH-SreymomNeural&text="+encodeURIComponent("សួស្តី"));
     if(!r.ok)throw new Error(r.status+" "+await r.text());new Audio(URL.createObjectURL(await r.blob())).play();$("tested").textContent="✅ Voice server works"}
   catch(e){$("tested").textContent="❌ "+e.message}};
 document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>$("set").showModal());
-let sound=null,file=null,lines=[],ctx=null,busy=false,session=null;
+let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null;
 const v=$("v"),say=t=>$("msg").textContent=t;
 const secs=t=>String(t).trim().split(/\s/)[0].replace(",",".").split(":").reduce((a,x)=>a*60+Number(x),0);
 const parse=text=>text.replace(/^﻿/,"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>{
@@ -92,15 +108,39 @@ const parse=text=>text.replace(/^﻿/,"").replace(/\r/g,"").split(/\n\s*\n/).map
 }).filter(l=>l&&l.src);
 const stamp=s=>{const ms=Math.round(s*1000),p=(n,w=2)=>String(n).padStart(w,"0");
   return `${p(Math.floor(ms/3600000))}:${p(Math.floor(ms/60000)%60)}:${p(Math.floor(ms/1000)%60)},${p(ms%1000,3)}`};
-function update(){$("saveSrt").disabled=!lines.length;$("saveAudio").disabled=!sound;$("count").textContent=`Lines ${lines.length} · Translated ${lines.filter(l=>l.out).length} · Voiced ${lines.filter(l=>l.buf).length}`}
+let showStart=false;
+function update(){
+  const n=lines.length,tr=lines.filter(l=>l.out).length,vo=lines.filter(l=>l.buf).length,sel=lines.filter(l=>l.sel).length;
+  $("saveSrt").disabled=!n;$("saveAudio").disabled=!sound;
+  $("count").textContent=`▤ ${n}   文A ${tr}   🎙 ${vo}`;$("picked").textContent=sel?sel+" selected":"";
+  $("all").checked=n>0&&sel===n;
+  $("start").hidden=n>0&&!showStart;$("steps").hidden=!n;$("more").hidden=!n;
+  $("trn").textContent=`${tr}/${n}`;$("genn").textContent=sel?`${sel}/${n} selected`:`${vo}/${n}`;$("expn").textContent=vo?vo+" voiced":"";
+}
+$("more").onclick=()=>{showStart=!showStart;update()};
+const late=l=>l.buf&&l.buf.duration>l.room*1.15;
+const lineVoice=l=>l.g===undefined?$("voice").value:LANGS[$("to").value][1][l.g];
+const isMale=l=>LANGS[$("to").value][1].indexOf(lineVoice(l))===1;
 function render(){
+  const el=(tag,props)=>Object.assign(document.createElement(tag),props);
   $("list").replaceChildren(...lines.map((l,i)=>{
-    const d=document.createElement("div");d.className="line";
-    const s=document.createElement("small");s.textContent=`#${i+1} ${stamp(l.start)} · ${l.src}`;
-    const t=document.createElement("textarea");t.value=l.out;t.placeholder="Translation";
-    t.oninput=()=>{l.out=t.value;l.buf=null;update()};d.append(s,t);return d;
+    const d=el("div",{className:"line"+(l.sel?" sel":"")}),head=el("div",{className:"head"});
+    const box=el("input",{type:"checkbox",checked:!!l.sel,disabled:busy,ariaLabel:"Select line "+(i+1)});
+    box.onchange=()=>{l.sel=box.checked;render()};
+    const sex=el("button",{textContent:isMale(l)?"♂ Male":"♀ Female",disabled:busy});
+    sex.onclick=()=>{l.g=isMale(l)?0:1;l.buf=null;render()};
+    const act=el("button",{textContent:l.buf?"▶":"🎤",disabled:busy||!l.out,ariaLabel:l.buf?"Play line":"Create voice"});
+    act.onclick=()=>l.buf?playLine(l):generate([i]);
+    head.append(box,el("small",{textContent:`#${i+1} ${stamp(l.start).slice(3,8)} → ${stamp(l.end).slice(3,8)}`}));
+    if(late(l))head.append(el("span",{className:"delay",textContent:"delay"}));
+    head.append(sex,act);
+    const t=el("textarea",{value:l.out,placeholder:"Translation",disabled:busy});
+    t.oninput=()=>{l.out=t.value;l.buf=null;act.textContent="🎤";act.disabled=!l.out;act.onclick=()=>generate([i]);update()};
+    d.append(head,el("small",{textContent:l.src}),t);return d;
   }));update();
 }
+function playLine(l){const a=audio(),n=a.createBufferSource();n.buffer=l.buf;n.connect(a.destination);n.start()}
+$("all").onchange=()=>{lines.forEach(l=>l.sel=$("all").checked);render()};
 $("vf").onchange=e=>{const f=e.target.files[0];if(!f)return;file=f;sound=null;lines.forEach(l=>l.buf=null);
   URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);$("vn").textContent=$("title").textContent=f.name;$("s1").classList.add("ok");$("open").disabled=false;say("Video ready.")};
 async function loadSubs(e){const f=e.target.files[0];if(!f)return;const p=parse(await f.text());e.target.value="";
@@ -148,11 +188,11 @@ function trim(b){
   a=Math.max(0,a-Math.round(b.sampleRate*.03));z=Math.min(d.length,z+Math.round(b.sampleRate*.08));
   const out=audio().createBuffer(1,Math.max(1,z-a),b.sampleRate);out.copyToChannel(d.slice(a,z),0);return out;
 }
-async function edge(text,rate){
+async function edge(text,rate,voice){
   let fail;
   for(let n=0;n<3;n++){
-    try{const r=await fetch(`${server()}/tts?voice=${$("voice").value}&rate=${rate}&text=${encodeURIComponent(text)}`,{signal:AbortSignal.timeout(90000)});
-      if(!r.ok)throw new Error(r.status+" "+await r.text());return trim(await audio().decodeAudioData(await r.arrayBuffer()))}
+    try{const r=await fetch(`${server()}/tts?voice=${voice}&rate=${rate}&text=${encodeURIComponent(text)}`,{signal:AbortSignal.timeout(90000)});
+      if(!r.ok)throw new Error(r.status+" "+await r.text());const clip=await audio().decodeAudioData(await r.arrayBuffer());return $("cut").checked?trim(clip):clip}
     catch(e){fail=e;await new Promise(f=>setTimeout(f,3000))}
   }
   throw new Error("Voice server: "+fail.message);
@@ -160,9 +200,9 @@ async function edge(text,rate){
 // speed up when too long for the gap, slow down when much shorter than the original line
 async function voiceLine(i){
   const l=lines[i],next=lines[i+1]?.start??(v.duration||l.end),room=Math.max(.4,next-l.start),spoken=Math.min(room,Math.max(.4,l.end-l.start));
-  let buf=await edge(l.out,0),rate=0;
+  const voice=lineVoice(l);let buf=await edge(l.out,0,voice),rate=0;
   const target=buf.duration>room?room:buf.duration<spoken*.9?spoken:0;
-  if(target){rate=Math.round(Math.max(-30,Math.min(80,(buf.duration/target-1)*100)));if(rate)buf=await edge(l.out,rate)}
+  if(target){rate=Math.round(Math.max(-30,Math.min(80,(buf.duration/target-1)*100)));if(rate)buf=await edge(l.out,rate,voice)}
   l.buf=buf;l.fit=rate;l.room=room;
 }
 function wav(data,rate){
@@ -175,9 +215,9 @@ const b64=u=>new Promise(f=>{const r=new FileReader();r.onload=()=>f(r.result.sp
 const audio=()=>{ctx||=new AudioContext();ctx.resume();return ctx};
 async function task(fn){
   if(busy)return;halt();busy=true;
-  const els=[...document.querySelectorAll("#bar button,#back,#from,#to,#list textarea,.gear")];els.forEach(e=>e.disabled=true);
+  const els=[...document.querySelectorAll("#bar button,#more,#play,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear")];els.forEach(e=>e.disabled=true);
   try{await fn()}catch(err){say("Error: "+err.message)}
-  busy=false;els.forEach(e=>e.disabled=false);update();
+  busy=false;els.forEach(e=>e.disabled=false);render();
 }
 async function extract(){
   if(v.duration>420)throw new Error("Use a video under 7 minutes");
@@ -202,7 +242,7 @@ $("trans").onclick=()=>task(async()=>{
   const out=await gemini({model,input:[{type:"text",text:`Transcribe the ${$("from").value} speech. Reply with only a JSON array of {"start":seconds,"end":seconds,"text":string}, one short sentence per item.`},{type:"audio",data,mime_type:"audio/wav"}]});
   lines=out.map(x=>({start:Number(x.start),end:Number(x.end),src:String(x.text),out:""})).filter(l=>l.end>l.start);
   if(!lines.length)throw new Error("No speech was found");
-  render();say(`SRT ready: ${lines.length} lines. Next: tap 3 Translate.`);
+  render();say(`SRT ready: ${lines.length} lines. Next: tap Translate.`);
 });
 $("tr").onclick=()=>task(async()=>{
   if(!lines.length)throw new Error("Transcribe or import subtitles first");
@@ -211,26 +251,39 @@ $("tr").onclick=()=>task(async()=>{
     if(l.out)continue;say(`Translating ${i+1}/${lines.length}...`);
     l.out=from===to?l.src:await translate(l.src,from,to);l.buf=null;
   }
-  render();say("Translated. Check the text, then tap 4 Voice.");
+  render();say("Translated. Check the text, then tap Generate.");
 });
 $("to").onchange=()=>{voices();lines.forEach(l=>{l.out="";l.buf=null});render()};
 $("from").onchange=()=>{lines.forEach(l=>{l.out="";l.buf=null});render()};
-$("gen").onclick=()=>task(async()=>{
-  if(!lines.some(l=>l.out))throw new Error("Translate first");
-  if(!server()){$("set").showModal();throw new Error("Add the voice server link in Settings")}
-  for(const [i,l] of lines.entries()){
-    if(!l.out||l.buf)continue;say(`Creating voice ${i+1}/${lines.length}...`);
-    await voiceLine(i);update();
-  }
-  const long=lines.map((l,i)=>l.buf&&l.buf.duration>l.room*1.15?i+1:0).filter(Boolean);
-  say(long.length?`Voice ready. Shorten line(s) ${long.join(", ")}: still too long.`:"Voice ready. Tap Preview or Export.");
-});
+function generate(which){
+  return task(async()=>{
+    if(!which.length)throw new Error("Nothing to create. Tick lines to create them again.");
+    if(!server()){$("set").showModal();throw new Error("Add the voice server link in Settings")}
+    stopped=false;$("prog").hidden=false;$("halt").disabled=false;$("pbar").max=which.length;
+    let done=0;
+    try{
+      for(const i of which){
+        if(stopped)break;
+        $("pbar").value=done;$("pnum").textContent=`${done}/${which.length}`;say(`Creating voice for line ${i+1}...`);
+        lines[i].buf=null;await voiceLine(i);done++;render();
+      }
+    }finally{$("prog").hidden=true}
+    const long=lines.map((l,i)=>late(l)?i+1:0).filter(Boolean);
+    say(stopped?`Stopped after ${done} line(s).`:long.length?`Voice ready. Shorten the "delay" line(s): ${long.join(", ")}`:"Voice ready. Tap Preview or Export video.");
+  });
+}
+$("gen").onclick=()=>{
+  if(!lines.some(l=>l.out))return say("Translate first");
+  const chosen=lines.some(l=>l.sel);
+  generate(lines.map((l,i)=>l.out&&(chosen?l.sel:!l.buf)?i:-1).filter(i=>i>=0));
+};
+$("halt").onclick=()=>{stopped=true;$("halt").disabled=true;say("Stopping after this line...")};
 function halt(){
   v.pause();if(!session)return;const s=session;session=null;
   s.nodes.forEach(n=>{try{n.stop()}catch{}});cancelAnimationFrame(s.raf);s.out.disconnect();v.onended=null;v.muted=false;s.done?.();
 }
 async function run(record){
-  if(!lines.some(l=>l.buf))return say("Tap Voice first");
+  if(!lines.some(l=>l.buf))return say("Tap Generate first");
   halt();const a=audio(),out=a.createGain(),s=session={nodes:[],out,raf:0};
   let rec=null,chunks=[],canvas;
   v.muted=true;v.currentTime=0;await new Promise(f=>setTimeout(f,300));
