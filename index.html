@@ -14,7 +14,7 @@ section{padding:14px 14px 175px}header{display:flex;gap:8px;align-items:center;m
 button,select,input,textarea,.step{font:inherit;color:inherit;background:var(--ctrl);border:1px solid var(--bd);border-radius:12px;padding:11px}
 button.main{background:var(--a);border-color:var(--a);color:#fff;font-weight:600}button:disabled{opacity:.4}
 .wide{width:100%;margin-top:10px}
-.step{display:block;padding:18px;margin-top:10px;background:var(--card);cursor:pointer}.step small{display:block;color:var(--mut);word-break:break-all}.step.ok{border-color:#10b981}
+.step{display:block;padding:18px;margin-top:10px;background:var(--card);cursor:pointer;position:relative}.step small{display:block;color:var(--mut);word-break:break-all}.step.ok{border-color:#10b981}
 .hero{text-align:center;padding:24px 0}.hero div{font-size:64px}.hero p{color:var(--mut)}
 .vwrap{position:relative;width:100%;background:#000;border-radius:12px;overflow:hidden}
 video{display:block;width:100%;max-height:36vh;background:#000}
@@ -56,8 +56,8 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 <section id="home">
 <header><b id="appTitle">VOICEDUB STUDIO</b><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
 <div class="hero"><div>🎙</div><h1>Dub a video</h1><p>Transcribe or import subtitles, translate, then generate a voice track.</p></div>
-<label class="step" id="s1">STEP 1 · <b>Video</b><small id="vn">Pick the video you want to dub</small><input id="vf" type="file" accept="video/*" hidden></label>
-<label class="step" id="s2">STEP 2 · <b>Subtitles</b> (optional)<small id="sn">Import .srt / .vtt, or Transcribe in the editor</small><input id="sf" type="file" accept=".srt,.vtt" hidden></label>
+<div class="step" id="s1" role="button" tabindex="0">STEP 1 · <b>Video</b><small id="vn">Pick the video you want to dub</small><input id="vf" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.avi,.m4v" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div>
+<div class="step" id="s2" role="button" tabindex="0">STEP 2 · <b>Subtitles</b> (optional)<small id="sn">Import .srt / .vtt, or Transcribe in the editor</small><input id="sf" type="file" accept=".srt,.vtt,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div>
 <button type="button" id="open" class="main wide" disabled>→ Open editor</button>
 <button type="button" id="reset" class="wide">✕ Start over</button>
 </section>
@@ -88,7 +88,7 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
     <button type="button" id="pickBgm">+ Music</button>
     <button type="button" id="clearBgm" style="color:#f43f5e">Clear</button>
     <button type="button" id="doneBgm" style="color:#10b981;font-weight:700">✓</button>
-    <input id="bgmf" type="file" accept="audio/*" hidden>
+    <input id="bgmf" type="file" accept="audio/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
   </div>
   <div class="srow">
     <small>Volume</small>
@@ -249,7 +249,6 @@ function theme(c){document.documentElement.style.setProperty("--a",c);store.set(
 $("themes").replaceChildren(...COLOURS.map((c,i)=>{const b=document.createElement("button");b.type="button";b.dataset.c=c;b.style.background=c;b.ariaLabel="Theme "+(i+1);b.onclick=()=>theme(c);return b}));
 theme(store.get("theme",COLOURS[0]));
 
-// Safe dialog open/close helpers for older mobile WebViews
 function openDlg(d){
   if(!d)return;
   if(typeof d.showModal==="function"){try{if(!d.open)d.showModal();return}catch{}}
@@ -260,6 +259,52 @@ function closeDlg(d){
   if(typeof d.close==="function"){try{if(d.open)d.close();return}catch{}}
   d.removeAttribute("open");
 }
+
+// Explicit file-picker trigger with fallback for mobile browsers and custom WebViews
+function openFilePicker(inputEl, fallbackAccept){
+  if(!inputEl)return;
+  try{
+    inputEl.value="";
+    if(typeof inputEl.showPicker==="function"){
+      inputEl.showPicker();
+      return;
+    }
+  }catch{}
+  try{
+    inputEl.click();
+  }catch{
+    const tmp=document.createElement("input");
+    tmp.type="file";
+    if(fallbackAccept)tmp.accept=fallbackAccept;
+    tmp.onchange=e=>{
+      const f=e.target.files&&e.target.files[0];
+      if(f&&inputEl.id==="vf")handleVideoFile(f);
+      else if(f&&inputEl.id==="sf")handleSubtitleFile(f);
+    };
+    tmp.click();
+  }
+}
+
+$("s1").onclick=e=>{
+  if(e.target===$("vf"))return;
+  openFilePicker($("vf"),"video/*");
+};
+$("s1").onkeydown=e=>{
+  if(e.key==="Enter"||e.key===" "){
+    e.preventDefault();
+    openFilePicker($("vf"),"video/*");
+  }
+};
+$("s2").onclick=e=>{
+  if(e.target===$("sf"))return;
+  openFilePicker($("sf"),".srt,.vtt");
+};
+$("s2").onkeydown=e=>{
+  if(e.key==="Enter"||e.key===" "){
+    e.preventDefault();
+    openFilePicker($("sf"),".srt,.vtt");
+  }
+};
 
 // Blur boxes & Background Music state
 let blurBoxes=[],bgmBuf=null,bgmTitle="";
@@ -370,7 +415,7 @@ $("bgmBtn").onclick=()=>{
   $("bgmPanel").hidden=!opening;
   $("bgmBtn").classList.toggle("on",Boolean(bgmBuf)||!$("bgmPanel").hidden);
 };
-$("pickBgm").onclick=()=>$("bgmf").click();
+$("pickBgm").onclick=()=>openFilePicker($("bgmf"),"audio/*");
 $("bgmf").onchange=async e=>{
   const f=e.target.files[0];
   e.target.value="";
@@ -582,12 +627,41 @@ async function playLine(l){
   n.start();
 }
 $("all").onchange=()=>{lines.forEach(l=>l.sel=$("all").checked);render()};
-$("vf").onchange=e=>{const f=e.target.files[0];if(!f)return;file=f;sound=null;lines.forEach(l=>{l.buf=null;l.locked=false});
-  URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);$("vn").textContent=$("title").textContent=f.name;$("s1").classList.add("ok");$("open").disabled=false;say("Video ready.")};
-async function loadSubs(e){const f=e.target.files[0];if(!f)return;const p=parse(await f.text());e.target.value="";
+
+function handleVideoFile(f){
+  if(!f)return;
+  file=f;
+  sound=null;
+  lines.forEach(l=>{l.buf=null;l.locked=false});
+  if(v.src&&v.src.startsWith("blob:"))URL.revokeObjectURL(v.src);
+  v.src=URL.createObjectURL(f);
+  $("vn").textContent=$("title").textContent=f.name;
+  $("s1").classList.add("ok");
+  $("open").disabled=false;
+  say("Video ready. Tap → Open editor.");
+}
+$("vf").onchange=e=>{
+  const f=e.target.files&&e.target.files[0];
+  handleVideoFile(f);
+};
+
+async function handleSubtitleFile(f){
+  if(!f)return;
+  const p=parse(await f.text());
   if(!p.length)return say("No subtitle lines found in that file");
-  lines=p;$("sn").textContent=f.name;$("s2").classList.add("ok");render();say(p.length+" lines loaded")}
-$("sf").onchange=loadSubs;$("imp").onclick=()=>$("sf").click();
+  lines=p;
+  $("sn").textContent=f.name;
+  $("s2").classList.add("ok");
+  render();
+  say(p.length+" lines loaded");
+}
+$("sf").onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];
+  e.target.value="";
+  await handleSubtitleFile(f);
+};
+$("imp").onclick=()=>openFilePicker($("sf"),".srt,.vtt");
+
 $("paste").onclick=()=>{$("perr").textContent="";openDlg($("pd"))};
 $("pcancel").onclick=()=>closeDlg($("pd"));
 $("puse").onclick=()=>{
