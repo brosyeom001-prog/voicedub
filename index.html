@@ -16,7 +16,19 @@ button.main{background:var(--a);border-color:var(--a);color:#fff;font-weight:600
 .wide{width:100%;margin-top:10px}
 .step{display:block;padding:18px;margin-top:10px;background:var(--card)}.step small{display:block;color:var(--mut);word-break:break-all}.step.ok{border-color:#10b981}
 .hero{text-align:center;padding:24px 0}.hero div{font-size:64px}.hero p{color:var(--mut)}
-video{width:100%;max-height:34vh;background:#000;border-radius:12px}
+.vwrap{position:relative;width:100%;background:#000;border-radius:12px;overflow:hidden}
+video{display:block;width:100%;max-height:36vh;background:#000}
+#blurLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bbox{position:absolute;border:2px solid #f43f5e;background:rgba(244,63,94,.16);backdrop-filter:blur(var(--bpx,10px));-webkit-backdrop-filter:blur(var(--bpx,10px));pointer-events:auto;touch-action:none;cursor:move;border-radius:6px}
+.bbox .del,.bbox .rsz{position:absolute;width:26px;height:26px;border-radius:50%;background:#f43f5e;color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;padding:0;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.bbox .del{top:-12px;left:-12px;cursor:pointer}
+.bbox .rsz{bottom:-12px;right:-12px;cursor:nwse-resize}
+.panel{background:var(--card);border:1px solid var(--bd2);border-radius:14px;padding:12px;margin-top:8px}
+.panelTop{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.panelTop b{flex:1;font-size:14px}
+.panelTop button{padding:6px 10px;font-size:13px}
+.srow{display:flex;gap:10px;align-items:center}
+.srow input[type="range"]{flex:1;padding:0;accent-color:#f43f5e}
 .row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1;min-width:0}
 #stats{margin:10px 2px}#count{color:var(--mut)}#picked{color:var(--a);font-size:13px;font-weight:600}.big b,.big small{display:block;font-size:14px}.big small{font-size:12px;opacity:.85;min-height:16px}.blue{background:var(--blue-bg);color:var(--blue-fg)}.green{background:var(--green-bg);color:var(--green-fg)}
 .line{background:var(--card);border:1px solid var(--bd2);border-radius:12px;padding:10px;margin-bottom:8px}.line.on{border-color:var(--a)}.line.sel{background:var(--sel)}.head{display:flex;gap:6px;align-items:center}.head input{width:22px;height:22px}.head small{flex:1}.head button{padding:6px 9px}.delay{color:#f43f5e;font-size:12px;font-weight:600}#prog{display:flex;gap:8px;align-items:center}#prog progress{flex:1}
@@ -38,6 +50,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
 .keyBox{margin-top:10px;padding:10px;border:1px dashed var(--bd);border-radius:12px;background:var(--ctrl);font-family:monospace;font-size:13px;word-break:break-all;white-space:pre-wrap}
 .iconBtn{padding:8px 10px;line-height:1}
+.iconBtn.on{border-color:#f43f5e;color:#f43f5e}
 .saveLink{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:var(--a);color:#fff;text-decoration:none;font-weight:600}
 </style></head><body>
 <section id="home">
@@ -49,8 +62,41 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 <button id="reset" class="wide">✕ Start over</button>
 </section>
 <section id="editor" hidden>
-<header><button id="back" aria-label="Back">←</button><b id="title"></b><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
-<video id="v" controls playsinline></video>
+<header><button id="back" aria-label="Back">←</button><b id="title"></b><button type="button" id="bgmBtn" class="iconBtn" aria-label="Background music" title="Background music">♪</button><button type="button" id="blurBtn" class="iconBtn" aria-label="Blur boxes" title="Blur boxes">⁘</button><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
+<div class="vwrap" id="vwrap">
+  <video id="v" controls playsinline></video>
+  <div id="blurLayer"></div>
+</div>
+
+<div class="panel" id="blurPanel" hidden>
+  <div class="panelTop">
+    <b>⁘ <span id="blurCount">0 Blur boxes</span></b>
+    <button type="button" id="addBlur">+ Add</button>
+    <button type="button" id="clearBlur" style="color:#f43f5e">Clear</button>
+    <button type="button" id="doneBlur" style="color:#10b981;font-weight:700">✓</button>
+  </div>
+  <div class="srow">
+    <small>Strength</small>
+    <input id="blurStrength" type="range" min="10" max="100" value="50">
+    <b id="blurStrengthVal" style="min-width:28px;text-align:right">50</b>
+  </div>
+</div>
+
+<div class="panel" id="bgmPanel" hidden>
+  <div class="panelTop">
+    <b>♪ <span id="bgmName">No background music</span></b>
+    <button type="button" id="pickBgm">+ Music</button>
+    <button type="button" id="clearBgm" style="color:#f43f5e">Clear</button>
+    <button type="button" id="doneBgm" style="color:#10b981;font-weight:700">✓</button>
+    <input id="bgmf" type="file" accept="audio/*" hidden>
+  </div>
+  <div class="srow">
+    <small>Volume</small>
+    <input id="bgmVol" type="range" min="0" max="100" value="25">
+    <b id="bgmVolVal" style="min-width:38px;text-align:right">25%</b>
+  </div>
+</div>
+
 <div class="row"><select id="from" aria-label="Video language"></select><select id="to" aria-label="Dub language"></select></div>
 <div class="row"><button id="saveAudio" disabled>⬇ Audio</button><button id="saveSrt" disabled>⬇ SRT</button><button id="more" aria-label="Audio, SRT and import">⋮</button></div><label class="head" id="stats"><input id="all" type="checkbox" aria-label="Select all"><small id="count"></small><span id="picked"></span></label><div id="list"></div>
 </section>
@@ -63,11 +109,11 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 </footer>
 
 <dialog id="expBox">
-<h3>🎬 Exporting Video (New Audio Only)</h3>
+<h3>🎬 Exporting Video</h3>
 <div id="expPct">0%</div>
 <progress id="expBar" max="100" value="0"></progress>
-<small id="expInfo">Preparing video and new audio tracks...</small>
-<div class="row" style="margin-top:14px"><button type="button" id="expCancel">Cancel</button><a id="expSave" class="main" style="display:none;padding:11px;border-radius:12px;text-decoration:none;background:var(--a);color:#fff;font-weight:600" download="dubbed.mp4">⬇ Open / Save Video</a></div>
+<small id="expInfo">Preparing video and audio tracks...</small>
+<div class="row" style="margin-top:14px"><button type="button" id="expCancel">Cancel</button><a id="expSave" class="main" style="display:none;padding:11px;border-radius:12px;text-decoration:none;background:var(--a);color:#fff;font-weight:600" download="AdminBros dubbed video.mp4">⬇ Open / Save Video</a></div>
 </dialog>
 
 <dialog id="pd"><h3>Paste SRT</h3>
@@ -193,6 +239,143 @@ function theme(c){document.documentElement.style.setProperty("--a",c);store.set(
   [...$("themes").children].forEach(b=>b.classList.toggle("on",b.dataset.c===c))}
 $("themes").replaceChildren(...COLOURS.map((c,i)=>{const b=document.createElement("button");b.type="button";b.dataset.c=c;b.style.background=c;b.ariaLabel="Theme "+(i+1);b.onclick=()=>theme(c);return b}));
 theme(store.get("theme",COLOURS[0]));
+
+// Blur boxes & Background Music state
+let blurBoxes=[],bgmBuf=null,bgmTitle="";
+$("blurStrength").value=store.get("blurStrength","50");
+$("bgmVol").value=store.get("bgmVol","25");
+
+function syncBlurStrength(){
+  const val=Number($("blurStrength").value||50);
+  $("blurStrengthVal").textContent=val;
+  store.set("blurStrength",String(val));
+  $("blurLayer").style.setProperty("--bpx",Math.max(2,Math.round(val*0.24))+"px");
+}
+syncBlurStrength();
+$("blurStrength").oninput=syncBlurStrength;
+
+function syncBgmVol(){
+  const val=Number($("bgmVol").value||25);
+  $("bgmVolVal").textContent=val+"%";
+  store.set("bgmVol",String(val));
+  if(session?.bgmGain)session.bgmGain.gain.value=val/100;
+}
+syncBgmVol();
+$("bgmVol").oninput=syncBgmVol;
+
+function renderBlurBoxes(){
+  $("blurCount").textContent=`${blurBoxes.length} Blur box${blurBoxes.length===1?"":"es"}`;
+  $("blurBtn").classList.toggle("on",blurBoxes.length>0||!$("blurPanel").hidden);
+  $("blurLayer").replaceChildren(...blurBoxes.map((b,idx)=>{
+    const box=document.createElement("div");
+    box.className="bbox";
+    box.style.left=(b.x*100)+"%";
+    box.style.top=(b.y*100)+"%";
+    box.style.width=(b.w*100)+"%";
+    box.style.height=(b.h*100)+"%";
+
+    const del=document.createElement("button");
+    del.type="button";
+    del.className="del";
+    del.textContent="✕";
+    del.ariaLabel="Remove blur box";
+    del.onpointerdown=e=>e.stopPropagation();
+    del.onclick=e=>{e.stopPropagation();blurBoxes.splice(idx,1);renderBlurBoxes()};
+
+    const rsz=document.createElement("button");
+    rsz.type="button";
+    rsz.className="rsz";
+    rsz.textContent="⤢";
+    rsz.ariaLabel="Resize blur box";
+
+    const startDrag=(e,mode)=>{
+      e.preventDefault();
+      e.stopPropagation();
+      const rect=$("blurLayer").getBoundingClientRect();
+      if(!rect.width||!rect.height)return;
+      const sx=e.clientX,sy=e.clientY;
+      const ox=b.x,oy=b.y,ow=b.w,oh=b.h;
+      const onMove=ev=>{
+        const dx=(ev.clientX-sx)/rect.width;
+        const dy=(ev.clientY-sy)/rect.height;
+        if(mode==="move"){
+          b.x=Math.max(0,Math.min(1-b.w,ox+dx));
+          b.y=Math.max(0,Math.min(1-b.h,oy+dy));
+        }else{
+          b.w=Math.max(0.08,Math.min(1-b.x,ow+dx));
+          b.h=Math.max(0.06,Math.min(1-b.y,oh+dy));
+        }
+        box.style.left=(b.x*100)+"%";
+        box.style.top=(b.y*100)+"%";
+        box.style.width=(b.w*100)+"%";
+        box.style.height=(b.h*100)+"%";
+      };
+      const onUp=()=>{
+        window.removeEventListener("pointermove",onMove);
+        window.removeEventListener("pointerup",onUp);
+      };
+      window.addEventListener("pointermove",onMove);
+      window.addEventListener("pointerup",onUp);
+    };
+
+    box.onpointerdown=e=>startDrag(e,"move");
+    rsz.onpointerdown=e=>startDrag(e,"resize");
+
+    box.append(del,rsz);
+    return box;
+  }));
+}
+
+$("blurBtn").onclick=()=>{
+  const opening=$("blurPanel").hidden;
+  $("bgmPanel").hidden=true;
+  $("blurPanel").hidden=!opening;
+  if(opening&&!blurBoxes.length){
+    blurBoxes.push({x:0.12,y:0.15,w:0.42,h:0.14});
+  }
+  renderBlurBoxes();
+};
+$("addBlur").onclick=()=>{
+  const off=(blurBoxes.length*0.05)%0.3;
+  blurBoxes.push({x:0.12+off,y:0.15+off,w:0.42,h:0.14});
+  renderBlurBoxes();
+};
+$("clearBlur").onclick=()=>{blurBoxes=[];renderBlurBoxes()};
+$("doneBlur").onclick=()=>{$("blurPanel").hidden=true;renderBlurBoxes()};
+
+$("bgmBtn").onclick=()=>{
+  const opening=$("bgmPanel").hidden;
+  $("blurPanel").hidden=true;
+  $("bgmPanel").hidden=!opening;
+  $("bgmBtn").classList.toggle("on",Boolean(bgmBuf)||!$("bgmPanel").hidden);
+};
+$("pickBgm").onclick=()=>$("bgmf").click();
+$("bgmf").onchange=async e=>{
+  const f=e.target.files[0];
+  e.target.value="";
+  if(!f)return;
+  try{
+    say("Loading background music...");
+    const a=await audio();
+    bgmBuf=await a.decodeAudioData(await f.arrayBuffer());
+    bgmTitle=f.name;
+    $("bgmName").textContent=f.name;
+    $("bgmBtn").classList.add("on");
+    say(`Music loaded: ${f.name}`);
+  }catch{
+    say("Could not decode that audio file.");
+  }
+};
+$("clearBgm").onclick=()=>{
+  bgmBuf=null;
+  bgmTitle="";
+  $("bgmName").textContent="No background music";
+  $("bgmBtn").classList.toggle("on",!$("bgmPanel").hidden);
+};
+$("doneBgm").onclick=()=>{
+  $("bgmPanel").hidden=true;
+  $("bgmBtn").classList.toggle("on",Boolean(bgmBuf));
+};
 
 // Admin-only key console unlocked by 5 clicks on YEOM BROS + PIN 2026
 const ADMIN_PIN="2026";
@@ -464,7 +647,7 @@ async function audio(){
 }
 async function task(fn){
   if(busy)return;halt();busy=true;
-  const els=[...document.querySelectorAll("#bar button,#more,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear,.quickMode")];els.forEach(e=>e.disabled=true);
+  const els=[...document.querySelectorAll("#bar button,#more,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear,.quickMode,#blurBtn,#bgmBtn")];els.forEach(e=>e.disabled=true);
   try{await fn()}catch(err){say("Error: "+err.message)}
   busy=false;els.forEach(e=>e.disabled=false);render();
 }
@@ -566,9 +749,8 @@ function scheduleNewAudios(aCtx, outNode, startOffset, totalDur){
   return nodes;
 }
 
-// Play video with newly generated audios automatically when audios already exist
 async function playVideoWithNewAudios(){
-  if(!lines.some(l=>l.buf)||syncingPlay||exporting)return;
+  if((!lines.some(l=>l.buf)&&!bgmBuf)||syncingPlay||exporting)return;
   syncingPlay=true;
   try{
     if(session){
@@ -583,11 +765,23 @@ async function playVideoWithNewAudios(){
     v.muted=$("autoMute").checked;
     const maxLineEnd=lines.reduce((m,l)=>Math.max(m,Number(l.end)||0),0);
     const totalDur=(Number.isFinite(v.duration)&&v.duration>0)?v.duration:maxLineEnd;
-    const nodes=scheduleNewAudios(a,out,v.currentTime||0,totalDur);
-    session={nodes,out,raf:0,timer:0,recording:false,done:null};
+    const offset=v.currentTime||0;
+    const nodes=scheduleNewAudios(a,out,offset,totalDur);
+    let bgmGain=null;
+    if(bgmBuf){
+      const bgmNode=a.createBufferSource();
+      bgmGain=a.createGain();
+      bgmNode.buffer=bgmBuf;
+      bgmNode.loop=true;
+      bgmGain.gain.value=Number($("bgmVol").value||25)/100;
+      bgmNode.connect(bgmGain).connect(out);
+      bgmNode.start(a.currentTime,offset%bgmBuf.duration);
+      nodes.push(bgmNode);
+    }
+    session={nodes,out,bgmGain,raf:0,timer:0,recording:false,done:null};
     v.onended=()=>halt();
     v.onpause=()=>{if(session&&!v.ended&&!exporting)halt()};
-    say("Playing video with new audios...");
+    say("Playing video with new audio...");
   }catch(e){
     say("Error: "+e.message);
   }finally{
@@ -596,13 +790,13 @@ async function playVideoWithNewAudios(){
 }
 
 v.addEventListener("play",()=>{
-  if(lines.some(l=>l.buf)&&!exporting){
+  if((lines.some(l=>l.buf)||bgmBuf)&&!exporting){
     playVideoWithNewAudios();
   }
 });
 
-// Build a full standalone dubbed video (video + new audios ONLY) via OfflineAudioContext + MediaRecorder
-async function renderNewAudioTrack(totalDur){
+// Render combined new voice lines + optional background music
+async function renderCombinedAudioTrack(totalDur){
   const sr=24000;
   const len=Math.max(sr,Math.ceil(totalDur*sr));
   const off=new OfflineAudioContext(1,len,sr);
@@ -615,7 +809,50 @@ async function renderNewAudioTrack(totalDur){
     n.connect(off.destination);
     n.start(Math.max(0,l.start));
   });
+  const vol=Number($("bgmVol").value||25)/100;
+  if(bgmBuf&&vol>0){
+    const bg=off.createBufferSource();
+    const g=off.createGain();
+    bg.buffer=bgmBuf;
+    bg.loop=true;
+    g.gain.value=vol;
+    bg.connect(g).connect(off.destination);
+    bg.start(0);
+  }
   return await off.startRendering();
+}
+
+function drawFrameWithBlurs(g,srcVideo,w,h){
+  g.drawImage(srcVideo,0,0,w,h);
+  if(!blurBoxes.length)return;
+  const strength=Number($("blurStrength").value||50);
+  const px=Math.max(4,Math.round((strength/100)*Math.max(w,h)*0.035));
+  for(const b of blurBoxes){
+    const bx=Math.max(0,Math.round(b.x*w));
+    const by=Math.max(0,Math.round(b.y*h));
+    const bw=Math.max(4,Math.min(w-bx,Math.round(b.w*w)));
+    const bh=Math.max(4,Math.min(h-by,Math.round(b.h*h)));
+    g.save();
+    g.beginPath();
+    g.rect(bx,by,bw,bh);
+    g.clip();
+    if(typeof g.filter==="string"){
+      g.filter=`blur(${px}px)`;
+      g.drawImage(srcVideo,-px,-px,w+px*2,h+px*2);
+      g.filter="none";
+    }else{
+      // Pixelate fallback if Canvas filter is unavailable
+      const sw=Math.max(2,Math.round(bw/14)),sh=Math.max(2,Math.round(bh/14));
+      const tmp=document.createElement("canvas");
+      tmp.width=sw;tmp.height=sh;
+      const tg=tmp.getContext("2d");
+      tg.drawImage(srcVideo,bx,by,bw,bh,0,0,sw,sh);
+      g.imageSmoothingEnabled=false;
+      g.drawImage(tmp,0,0,sw,sh,bx,by,bw,bh);
+      g.imageSmoothingEnabled=true;
+    }
+    g.restore();
+  }
 }
 
 function pickRecorderType(){
@@ -650,7 +887,7 @@ $("expCancel").onclick=()=>{
 
 async function exportVideoFull(){
   if(!file||!v.src)return say("Pick a video first");
-  if(!lines.some(l=>l.buf))return say("Tap Generate first");
+  if(!lines.some(l=>l.buf)&&!bgmBuf)return say("Tap Generate first");
   if(typeof MediaRecorder==="undefined")throw new Error("Video export is not supported in this browser");
 
   halt();
@@ -670,12 +907,12 @@ async function exportVideoFull(){
 
   $("expPct").textContent="0%";
   $("expBar").value=0;
-  $("expInfo").textContent="Mixing new audio track...";
+  $("expInfo").textContent="Rendering audio track...";
   $("expSave").style.display="none";
   $("expCancel").textContent="Cancel";
   $("expBox").showModal();
 
-  const renderedAudio=await renderNewAudioTrack(totalDur);
+  const renderedAudio=await renderCombinedAudioTrack(totalDur);
   if(!exporting){if($("expBox").open)$("expBox").close();return;}
 
   const a=await audio();
@@ -684,9 +921,8 @@ async function exportVideoFull(){
   audioSrc.buffer=renderedAudio;
   audioSrc.connect(dest);
 
-  // Keep video muted during export if Auto mute video is enabled (and no original audio is mixed)
   v.pause();
-  v.muted=$("autoMute").checked?true:true;
+  v.muted=true;
   v.volume=0;
   v.currentTime=0;
   await new Promise(f=>{
@@ -704,20 +940,25 @@ async function exportVideoFull(){
   g.fillStyle="#000";
   g.fillRect(0,0,w,h);
 
+  const vStream=canvas.captureStream?canvas.captureStream(30):canvas.mozCaptureStream?canvas.mozCaptureStream(30):null;
+  if(!vStream)throw new Error("Canvas recording is not supported in this browser");
+  const videoTrack=vStream.getVideoTracks()[0];
+
   let rafId=0;
   const draw=()=>{
     if(!exporting)return;
-    if(v.readyState>=2)g.drawImage(v,0,0,w,h);
+    if(v.readyState>=2){
+      drawFrameWithBlurs(g,v,w,h);
+      if(videoTrack&&typeof videoTrack.requestFrame==="function")videoTrack.requestFrame();
+    }
     rafId=requestAnimationFrame(draw);
   };
   draw();
 
-  const vStream=canvas.captureStream?canvas.captureStream(30):canvas.mozCaptureStream?canvas.mozCaptureStream(30):null;
-  if(!vStream)throw new Error("Canvas recording is not supported in this browser");
   const stream=new MediaStream([...vStream.getVideoTracks(),...dest.stream.getAudioTracks()]);
-
   const chunks=[];
   const mimeType=pickRecorderType();
+  // Record as a single complete container (no timeslice fragmentation) so mobile Gallery reads full duration
   const rec=new MediaRecorder(stream,mimeType?{mimeType,videoBitsPerSecond:4e6}:{videoBitsPerSecond:4e6});
   rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
 
@@ -727,7 +968,7 @@ async function exportVideoFull(){
     const pct=Math.min(99,Math.round((cur/totalDur)*100));
     $("expPct").textContent=pct+"%";
     $("expBar").value=pct;
-    $("expInfo").textContent=`Exporting full video... ${pct}% (${cur.toFixed(1)}s / ${totalDur.toFixed(1)}s)`;
+    $("expInfo").textContent=`Exporting video... ${pct}% (${cur.toFixed(1)}s / ${totalDur.toFixed(1)}s)`;
   },200);
 
   await new Promise((resolve,reject)=>{
@@ -756,7 +997,7 @@ async function exportVideoFull(){
           stream.getTracks().forEach(t=>t.stop());
           resolve();
         }
-      },350);
+      },500);
     };
 
     v.onended=finish;
@@ -766,7 +1007,7 @@ async function exportVideoFull(){
       }
     };
 
-    rec.start(250);
+    rec.start();
     audioSrc.start(a.currentTime);
     v.play().catch(err=>{
       exporting=false;
@@ -785,28 +1026,28 @@ async function exportVideoFull(){
 
   const outMime=rec.mimeType||"video/mp4";
   const ext=outMime.includes("mp4")?"mp4":"webm";
-  const filename="dubbed."+ext;
+  const origBase=(file?.name||"video").replace(/\.[^.]+$/,"").trim()||"video";
+  const filename=`AdminBros dubbed ${origBase}.${ext}`;
   const blob=new Blob(chunks,{type:outMime});
   const url=URL.createObjectURL(blob);
   const mb=(blob.size/1048576).toFixed(1);
 
   $("expPct").textContent="100%";
   $("expBar").value=100;
-  $("expInfo").textContent=`Ready (${totalDur.toFixed(1)}s · ${mb} MB) — New audio only`;
+  $("expInfo").textContent=`Done! Full duration: ${totalDur.toFixed(1)}s · Size: ${mb} MB`;
   $("expCancel").textContent="Close";
   $("expSave").href=url;
   $("expSave").download=filename;
   $("expSave").textContent=`⬇ Open / Save ${filename} (${mb} MB)`;
   $("expSave").style.display="inline-block";
 
-  // Auto save video file, and keep a button/link so the user can open/save anytime
   triggerAutoSave(url,filename);
 
   const openBtn=document.createElement("a");
   openBtn.href=url;
   openBtn.download=filename;
   openBtn.className="saveLink";
-  openBtn.textContent=`⬇ Open / Save ${filename} (${mb} MB)`;
+  openBtn.textContent=`⬇ Open / Save ${filename} (${totalDur.toFixed(1)}s · ${mb} MB)`;
   $("msg").replaceChildren(openBtn);
 }
 
