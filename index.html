@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1117"><title>VoiceDub Studio</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#0f1117;color:#e8e9ee;font-family:system-ui,"Noto Sans Khmer",sans-serif}
+section{padding:14px 14px 150px}header{display:flex;gap:10px;align-items:center;margin-bottom:12px}header b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+button,select,input,textarea,.step{font:inherit;color:inherit;background:#222632;border:1px solid #333846;border-radius:12px;padding:11px}
+button.main{background:#6366f1;border-color:#6366f1;font-weight:600}button:disabled{opacity:.4}
+.wide{width:100%;margin-top:10px}
+.step{display:block;padding:18px;margin-top:10px}.step small{display:block;color:#9aa0ae;word-break:break-all}.step.ok{border-color:#10b981}
+.hero{text-align:center;padding:30px 0}.hero div{font-size:64px}
+video{width:100%;max-height:34vh;background:#000;border-radius:12px}
+.row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1;min-width:0}
+#count{color:#9aa0ae;margin:10px 0}
+.line{background:#171a22;border:1px solid #2a2e3a;border-radius:12px;padding:10px;margin-bottom:8px}.line.on{border-color:#6366f1}
+.line small{color:#9aa0ae}textarea{width:100%;margin-top:6px;resize:vertical}
+footer{position:fixed;left:0;right:0;bottom:0;background:#171a22;padding:8px 10px}footer .row{margin:6px 0 0}
+#msg{font-size:13px;text-align:center;max-height:60px;overflow:auto}
+dialog{background:#171a22;color:inherit;border:1px solid #333846;border-radius:14px;width:92%}dialog input,dialog select{width:100%;margin:4px 0 10px}
+</style></head><body>
+<section id="home">
+<header><b>VOICEDUB STUDIO</b><button class="gear" aria-label="Settings">⚙</button></header>
+<div class="hero"><div>🎙</div><h1>Dub a video</h1><p>Transcribe or import subtitles, translate, then generate a voice track.</p></div>
+<label class="step" id="s1">STEP 1 · <b>Video</b><small id="vn">Pick the video you want to dub</small><input id="vf" type="file" accept="video/*" hidden></label>
+<label class="step" id="s2">STEP 2 · <b>Subtitles</b> (optional)<small id="sn">Import .srt / .vtt, or Transcribe in the editor</small><input id="sf" type="file" accept=".srt,.vtt" hidden></label>
+<button id="open" class="main wide" disabled>→ Open editor</button>
+<button id="reset" class="wide">✕ Start over</button>
+</section>
+<section id="editor" hidden>
+<header><button id="back" aria-label="Back">←</button><b id="title"></b><button class="gear" aria-label="Settings">⚙</button></header>
+<video id="v" controls playsinline></video>
+<div class="row"><select id="from" aria-label="Video language"></select><select id="to" aria-label="Dub language"></select></div>
+<div id="count"></div><div id="list"></div>
+</section>
+<footer><div id="msg" role="status">Pick a video to start.</div>
+<div id="bar" hidden>
+<div class="row"><button id="trans" class="main">1 Transcribe</button><label><button id="imp" style="width:100%">Import</button></label></div>
+<div class="row"><button id="tr">2 Translate</button><button id="gen">3 Voice</button><button id="play">▶ Preview</button><button id="exp">4 Export</button></div>
+</div></footer>
+<dialog id="set"><form method="dialog">
+<label>Gemini API key (from aistudio.google.com)<input id="key" type="password" autocomplete="off"></label>
+<label>Voice<select id="voice"></select></label>
+<label>Original sound volume<input id="bg" type="range" min="0" max="1" step="0.05" value="0.1"></label>
+<label>Text model<input id="tm"></label><label>Voice model<input id="vm"></label>
+<button class="main wide">Save</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const LANGS=[["km","Khmer"],["en","English"],["zh","Chinese"],["th","Thai"],["vi","Vietnamese"],["ja","Japanese"],["ko","Korean"],["fr","French"],["es","Spanish"],["id","Indonesian"],["hi","Hindi"]];
+for(const [c,n] of LANGS){$("from").add(new Option(n,n));$("to").add(new Option(n,n))}
+$("from").value="Chinese";$("to").value="Khmer";
+for(const n of ["Kore","Puck","Charon","Fenrir","Leda","Aoede","Orus","Zephyr"])$("voice").add(new Option(n,n));
+const store={get(k,d){try{return localStorage.getItem(k)||d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const DEF={key:"",voice:"Kore",bg:"0.1",tm:"gemini-3.8-flash",vm:"gemini-3.8-flash-tts"};
+for(const k in DEF){$(k).value=store.get(k,DEF[k]);$(k).onchange=()=>{store.set(k,$(k).value);if(k==="voice"||k==="vm"){lines.forEach(l=>l.buf=null);update()}}}
+document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>$("set").showModal());
+let file=null,lines=[],ctx=null,busy=false,session=null;
+const v=$("v"),say=t=>$("msg").textContent=t;
+const secs=t=>String(t).trim().split(/\s/)[0].replace(",",".").split(":").reduce((a,x)=>a*60+Number(x),0);
+const parse=text=>text.replace(/^﻿/,"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>{
+  const r=b.split("\n"),i=r.findIndex(x=>x.includes("-->"));if(i<0)return null;
+  const [a,z]=r[i].split("-->");
+  return {start:secs(a),end:secs(z),src:r.slice(i+1).join(" ").replace(/<[^>]+>/g,"").trim(),out:""};
+}).filter(l=>l&&l.src);
+const stamp=s=>{const ms=Math.round(s*1000),p=(n,w=2)=>String(n).padStart(w,"0");
+  return `${p(Math.floor(ms/3600000))}:${p(Math.floor(ms/60000)%60)}:${p(Math.floor(ms/1000)%60)},${p(ms%1000,3)}`};
+function update(){$("count").textContent=`Lines ${lines.length} · Translated ${lines.filter(l=>l.out).length} · Voiced ${lines.filter(l=>l.buf).length}`}
+function render(){
+  $("list").replaceChildren(...lines.map((l,i)=>{
+    const d=document.createElement("div");d.className="line";
+    const s=document.createElement("small");s.textContent=`#${i+1} ${stamp(l.start)} · ${l.src}`;
+    const t=document.createElement("textarea");t.value=l.out;t.placeholder="Translation";
+    t.oninput=()=>{l.out=t.value;l.buf=null;update()};d.append(s,t);return d;
+  }));update();
+}
+$("vf").onchange=e=>{const f=e.target.files[0];if(!f)return;file=f;lines.forEach(l=>l.buf=null);
+  URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);$("vn").textContent=$("title").textContent=f.name;$("s1").classList.add("ok");$("open").disabled=false;say("Video ready.")};
+async function loadSubs(e){const f=e.target.files[0];if(!f)return;const p=parse(await f.text());e.target.value="";
+  if(!p.length)return say("No subtitle lines found in that file");
+  lines=p;$("sn").textContent=f.name;$("s2").classList.add("ok");render();say(p.length+" lines loaded")}
+$("sf").onchange=loadSubs;$("imp").onclick=()=>$("sf").click();
+function show(ed){$("home").hidden=ed;$("editor").hidden=!ed;$("bar").hidden=!ed;if(!ed)halt()}
+$("open").onclick=()=>{show(true);render()};$("back").onclick=()=>{if(!busy)show(false)};
+$("reset").onclick=()=>location.reload();
+
+async function api(model,body){
+  const key=$("key").value.trim();
+  if(!key){$("set").showModal();throw new Error("Add your Gemini API key in Settings")}
+  for(let n=0;;n++){
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",
+      headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({model,...body})});
+    if(r.ok)return r.json();
+    if((r.status===429||r.status>=500)&&n<3){say(`Service busy, waiting ${20*(n+1)}s...`);await new Promise(f=>setTimeout(f,20000*(n+1)));continue}
+    const j=await r.json().catch(()=>({}));throw new Error(`${r.status} ${j.error?.message||r.statusText}`);
+  }
+}
+const outputs=(j,type)=>(j.steps||[]).filter(s=>s.type==="model_output").flatMap(s=>s.content||[]).filter(c=>c.type===type);
+function json(j){
+  const t=j.output_text||outputs(j,"text").map(c=>c.text).join(""),a=t.indexOf("["),z=t.lastIndexOf("]");
+  if(a<0||z<a)throw new Error("The service did not return a list. Try again.");
+  return JSON.parse(t.slice(a,z+1));
+}
+function wav(data,rate){
+  const b=new DataView(new ArrayBuffer(44+data.length*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+  w(0,"RIFF");b.setUint32(4,36+data.length*2,true);w(8,"WAVEfmt ");b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);
+  b.setUint32(24,rate,true);b.setUint32(28,rate*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,"data");b.setUint32(40,data.length*2,true);
+  data.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Uint8Array(b.buffer);
+}
+const b64=u=>new Promise(f=>{const r=new FileReader();r.onload=()=>f(r.result.split(",")[1]);r.readAsDataURL(new Blob([u]))});
+const audio=()=>{ctx||=new AudioContext();ctx.resume();return ctx};
+async function task(fn){
+  if(busy)return;halt();busy=true;
+  const els=[...document.querySelectorAll("#bar button,#back,#from,#to,#list textarea,.gear")];els.forEach(e=>e.disabled=true);
+  try{await fn()}catch(err){say("Error: "+err.message)}
+  busy=false;els.forEach(e=>e.disabled=false);update();
+}
+$("trans").onclick=()=>task(async()=>{
+  if(v.duration>420)throw new Error("Use a video under 7 minutes");
+  say("Reading audio...");
+  const full=await audio().decodeAudioData(await file.arrayBuffer());
+  const off=new OfflineAudioContext(1,Math.ceil(full.duration*16000),16000),s=off.createBufferSource();
+  s.buffer=full;s.connect(off.destination);s.start();
+  const data=await b64(wav((await off.startRendering()).getChannelData(0),16000));
+  say("Transcribing...");
+  const j=await api($("tm").value,{input:[{type:"text",text:`Transcribe the ${$("from").value} speech. Reply with only a JSON array of {"start":seconds,"end":seconds,"text":string}, one short sentence per item.`},{type:"audio",data,mime_type:"audio/wav"}]});
+  lines=json(j).map(x=>({start:Number(x.start),end:Number(x.end),src:String(x.text),out:""})).filter(l=>l.end>l.start);
+  render();say(lines.length+" lines. Next: Translate.");
+});
+$("tr").onclick=()=>task(async()=>{
+  if(!lines.length)throw new Error("Transcribe or import subtitles first");
+  for(let i=0;i<lines.length;i+=40){
+    const part=lines.slice(i,i+40);say(`Translating ${i+1}-${i+part.length} of ${lines.length}...`);
+    const out=json(await api($("tm").value,{input:`Translate each item from ${$("from").value} to ${$("to").value} for video dubbing; keep it short enough to speak in the same time. Reply with only a JSON array of strings, same order and length.\n${JSON.stringify(part.map(l=>l.src))}`}));
+    if(out.length!==part.length)throw new Error("Line count did not match. Tap Translate again.");
+    part.forEach((l,n)=>{l.out=String(out[n]);l.buf=null});render();
+  }
+  say("Translated. Check the text, then tap Voice.");
+});
+$("to").onchange=()=>{lines.forEach(l=>{l.out="";l.buf=null});render()};
+$("gen").onclick=()=>task(async()=>{
+  if(!lines.some(l=>l.out))throw new Error("Translate first");
+  for(const [i,l] of lines.entries()){
+    if(!l.out||l.buf)continue;say(`Creating voice ${i+1}/${lines.length}...`);
+    const j=await api($("vm").value,{input:[{type:"user_input",content:[{type:"text",text:l.out}]}],response_format:{type:"audio"},generation_config:{speech_config:[{voice:$("voice").value}]}});
+    const d=j.output_audio?.data||outputs(j,"audio")[0]?.data;if(!d)throw new Error("No audio returned");
+    l.buf=await audio().decodeAudioData(Uint8Array.from(atob(d),c=>c.charCodeAt(0)).buffer);update();
+  }
+  say("Voice ready. Tap Preview or Export.");
+});
+function halt(){
+  v.pause();if(!session)return;const s=session;session=null;
+  s.nodes.forEach(n=>{try{n.stop()}catch{}});cancelAnimationFrame(s.raf);s.out.disconnect();v.onended=null;v.muted=false;s.done?.();
+}
+async function run(record){
+  if(!lines.some(l=>l.buf))return say("Tap Voice first");
+  halt();const a=audio(),out=a.createGain(),s=session={nodes:[],out,raf:0};
+  let rec=null,chunks=[],canvas;
+  v.muted=true;v.currentTime=0;await new Promise(f=>setTimeout(f,300));
+  if(record){
+    canvas=document.createElement("canvas");canvas.width=v.videoWidth;canvas.height=v.videoHeight;
+    const g=canvas.getContext("2d"),draw=()=>{g.drawImage(v,0,0);s.raf=requestAnimationFrame(draw)};draw();
+    const dest=a.createMediaStreamDestination();out.connect(dest);
+    const stream=new MediaStream([...canvas.captureStream(30).getTracks(),...dest.stream.getTracks()]);
+    const type=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+    rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:5e6});rec.ondataavailable=e=>chunks.push(e.data);
+  }
+  out.connect(a.destination);
+  // original sound, quiet, under the new voice
+  try{const orig=await a.decodeAudioData(await file.arrayBuffer()),n=a.createBufferSource(),g=a.createGain();
+    n.buffer=orig;g.gain.value=Number($("bg").value);n.connect(g).connect(out);s.nodes.push(n)}catch{}
+  await v.play();if(session!==s)return;rec?.start(1000);
+  const t0=a.currentTime;s.nodes[0]?.start(t0);
+  lines.forEach((l,i)=>{if(!l.buf)return;const n=a.createBufferSource(),next=lines[i+1]?.start??v.duration;
+    n.buffer=l.buf;n.playbackRate.value=Math.min(1.5,Math.max(1,l.buf.duration/Math.max(.5,next-l.start)));
+    n.connect(out);n.start(t0+l.start);s.nodes.push(n)});
+  await new Promise(done=>{s.done=done;v.onended=halt;if(rec)say("Exporting... keep this screen open")});
+  if(!rec)return;
+  const complete=v.ended;await new Promise(f=>{rec.onstop=f;rec.stop()});
+  if(!complete)return say("Export cancelled");
+  const link=document.createElement("a"),ext=rec.mimeType.includes("mp4")?"mp4":"webm";
+  link.href=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));link.download="dubbed."+ext;link.textContent="⬇ Save dubbed."+ext;link.style.color="#a5b4fc";
+  $("msg").replaceChildren(link);link.click();
+}
+$("play").onclick=()=>run(false).catch(e=>say("Error: "+e.message));
+$("exp").onclick=()=>task(()=>run(true));
+v.onpause=()=>{if(session&&!v.ended)halt()};
+v.ontimeupdate=()=>{[...$("list").children].forEach((d,i)=>d.classList.toggle("on",v.currentTime>=lines[i].start&&v.currentTime<lines[i].end))};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>
