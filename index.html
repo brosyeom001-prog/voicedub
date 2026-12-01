@@ -173,6 +173,7 @@ window.addEventListener("unhandledrejection",e=>{
 });
 
 const $=id=>document.getElementById(id);
+let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null,exporting=false,syncingPlay=false;
 const LANGS={
 Khmer:["km",["km-KH-SreymomNeural","km-KH-PisethNeural"]],
 English:["en",["en-US-AriaNeural","en-US-GuyNeural"]],
@@ -260,7 +261,6 @@ function closeDlg(d){
   d.removeAttribute("open");
 }
 
-// Explicit file-picker trigger with fallback for mobile browsers and custom WebViews
 function openFilePicker(inputEl, fallbackAccept){
   if(!inputEl)return;
   try{
@@ -324,7 +324,7 @@ function syncBgmVol(){
   const val=Number($("bgmVol").value||25);
   $("bgmVolVal").textContent=val+"%";
   store.set("bgmVol",String(val));
-  if(session?.bgmGain)session.bgmGain.gain.value=val/100;
+  if(session&&session.bgmGain)session.bgmGain.gain.value=val/100;
 }
 syncBgmVol();
 $("bgmVol").oninput=syncBgmVol;
@@ -559,7 +559,6 @@ $("test").onclick=async()=>{$("tested").textContent="Testing... a sleeping serve
   catch(e){$("tested").textContent="❌ "+e.message}};
 document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>{updateStorageInfo();openDlg($("set"))});
 
-let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null,exporting=false,syncingPlay=false;
 const v=$("v"),say=t=>$("msg").textContent=t;
 const secs=t=>String(t).trim().split(/\s/)[0].replace(",",".").split(":").reduce((a,x)=>a*60+Number(x),0);
 const parse=text=>text.replace(/^\uFEFF/,"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>{
