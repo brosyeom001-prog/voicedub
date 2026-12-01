@@ -9,8 +9,8 @@ CORS = {"Access-Control-Allow-Origin": os.environ.get("ALLOW_ORIGIN", "*")}
 async def tts(request):
     text = request.query.get("text", "").strip()
     voice = request.query.get("voice", "km-KH-SreymomNeural")
-    if not text or len(text) > 600:
-        return web.Response(status=400, text="text must be 1-600 characters", headers=CORS)
+    if not text or len(text) > 2000:
+        return web.Response(status=400, text="text must be 1-2000 characters", headers=CORS)
     try:
         rate = max(-50, min(100, int(request.query.get("rate", "0"))))
         audio = bytearray()
