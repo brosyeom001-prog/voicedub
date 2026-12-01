@@ -10,12 +10,12 @@ html[data-mode="amoled"]{--bg:#000000;--card:#0a0a0c;--ctrl:#141418;--bd:#26262e
 html[data-mode="sepia"]{--bg:#1c1814;--card:#26201a;--ctrl:#332b23;--bd:#4a3f34;--bd2:#3b3229;--fg:#f5efe6;--mut:#b8ab9a;--sel:#382c24;--blue-bg:#1e2f38;--blue-fg:#7dd3fc;--green-bg:#1b3026;--green-fg:#6ee7b7}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans Khmer",sans-serif;transition:background .2s,color .2s}
-section{padding:14px 14px 150px}header{display:flex;gap:10px;align-items:center;margin-bottom:12px}header b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;user-select:none}
+section{padding:14px 14px 175px}header{display:flex;gap:8px;align-items:center;margin-bottom:12px}header b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;user-select:none}
 button,select,input,textarea,.step{font:inherit;color:inherit;background:var(--ctrl);border:1px solid var(--bd);border-radius:12px;padding:11px}
 button.main{background:var(--a);border-color:var(--a);color:#fff;font-weight:600}button:disabled{opacity:.4}
 .wide{width:100%;margin-top:10px}
 .step{display:block;padding:18px;margin-top:10px;background:var(--card)}.step small{display:block;color:var(--mut);word-break:break-all}.step.ok{border-color:#10b981}
-.hero{text-align:center;padding:30px 0}.hero div{font-size:64px}.hero p{color:var(--mut)}
+.hero{text-align:center;padding:24px 0}.hero div{font-size:64px}.hero p{color:var(--mut)}
 video{width:100%;max-height:34vh;background:#000;border-radius:12px}
 .row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1;min-width:0}
 #stats{margin:10px 2px}#count{color:var(--mut)}#picked{color:var(--a);font-size:13px;font-weight:600}.big b,.big small{display:block;font-size:14px}.big small{font-size:12px;opacity:.85;min-height:16px}.blue{background:var(--blue-bg);color:var(--blue-fg)}.green{background:var(--green-bg);color:var(--green-fg)}
@@ -23,6 +23,8 @@ video{width:100%;max-height:34vh;background:#000;border-radius:12px}
 .line small{color:var(--mut)}textarea{width:100%;margin-top:6px;resize:vertical}
 footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd2);padding:8px 10px}footer .row{margin:6px 0 0}
 #msg{font-size:13px;text-align:center;max-height:60px;overflow:auto}
+.copyright{margin-top:6px;font-size:11px;color:var(--mut);text-align:center;letter-spacing:.3px}
+.copyright span{cursor:pointer;user-select:none;font-weight:600;color:var(--fg)}
 dialog{background:var(--bg);color:var(--fg);border:0;width:100%;height:100%;max-width:560px;max-height:100%;padding:14px}
 dialog::backdrop{background:rgba(0,0,0,.65)}
 .card{background:var(--card);border:1px solid var(--bd2);border-radius:16px;padding:14px;margin-bottom:10px;display:block}h4{color:var(--mut);letter-spacing:2px;margin:16px 4px 8px;font-size:12px}small{display:block;color:var(--mut)}.head small,summary small{display:block}hr{border:0;border-top:1px solid var(--bd2);margin:14px 0}.sw{display:flex;gap:12px;align-items:center}.sw span{flex:1}.sw input{appearance:none;width:52px;height:30px;border-radius:15px;margin:0;padding:0;flex:none;background:radial-gradient(circle at 15px 50%,#fff 10px,#444a5a 11px)}.sw input:checked{background:radial-gradient(circle at 37px 50%,#fff 10px,var(--a) 11px)}#themes{display:flex;justify-content:space-around}#themes button{width:42px;height:42px;border-radius:50%;border:3px solid var(--bd2)}#themes button.on{border-color:var(--fg)}#vname{float:right;color:var(--a)}#bgv{float:right}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}dialog textarea{-webkit-text-security:disc}dialog input,dialog select{width:100%;margin:4px 0 10px}
@@ -34,13 +36,10 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .danger{background:#3b161e;border-color:#7f1d1d;color:#fca5a5}
 html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
 .keyBox{margin-top:10px;padding:10px;border:1px dashed var(--bd);border-radius:12px;background:var(--ctrl);font-family:monospace;font-size:13px;word-break:break-all;white-space:pre-wrap}
-.statusPill{margin-top:8px;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:600;background:var(--ctrl);border:1px solid var(--bd)}
-.statusPill.valid{background:var(--green-bg);color:var(--green-fg);border-color:var(--green-fg)}
-.statusPill.expired{background:#3b161e;color:#fca5a5;border-color:#f43f5e}
-html[data-mode="day"] .statusPill.expired{background:#fee2e2;color:#b91c1c;border-color:#f43f5e}
+.iconBtn{padding:8px 10px;line-height:1}
 </style></head><body>
 <section id="home">
-<header><b id="appTitle">VOICEDUB STUDIO</b><button class="gear" aria-label="Settings">⚙</button></header>
+<header><b id="appTitle">VOICEDUB STUDIO</b><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
 <div class="hero"><div>🎙</div><h1>Dub a video</h1><p>Transcribe or import subtitles, translate, then generate a voice track.</p></div>
 <label class="step" id="s1">STEP 1 · <b>Video</b><small id="vn">Pick the video you want to dub</small><input id="vf" type="file" accept="video/*" hidden></label>
 <label class="step" id="s2">STEP 2 · <b>Subtitles</b> (optional)<small id="sn">Import .srt / .vtt, or Transcribe in the editor</small><input id="sf" type="file" accept=".srt,.vtt" hidden></label>
@@ -48,7 +47,7 @@ html[data-mode="day"] .statusPill.expired{background:#fee2e2;color:#b91c1c;borde
 <button id="reset" class="wide">✕ Start over</button>
 </section>
 <section id="editor" hidden>
-<header><button id="back" aria-label="Back">←</button><b id="title"></b><button class="gear" aria-label="Settings">⚙</button></header>
+<header><button id="back" aria-label="Back">←</button><b id="title"></b><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
 <video id="v" controls playsinline></video>
 <div class="row"><select id="from" aria-label="Video language"></select><select id="to" aria-label="Dub language"></select></div>
 <div class="row"><button id="play">▶ Preview</button><button id="saveAudio" disabled>⬇ Audio</button><button id="saveSrt" disabled>⬇ SRT</button><button id="more" aria-label="Audio, SRT and import">⋮</button></div><label class="head" id="stats"><input id="all" type="checkbox" aria-label="Select all"><small id="count"></small><span id="picked"></span></label><div id="list"></div>
@@ -57,7 +56,9 @@ html[data-mode="day"] .statusPill.expired{background:#fee2e2;color:#b91c1c;borde
 <div id="bar" hidden>
 <div class="row" id="start"><button id="ext" class="main">1 Audio</button><button id="trans">2 SRT</button><button id="imp">Import</button><button id="paste">Paste</button></div>
 <div class="row" id="steps" hidden><button id="tr" class="big blue">文A<b>Translate</b><small id="trn"></small></button><button id="gen" class="big main">🎙<b>Generate</b><small id="genn"></small></button><button id="exp" class="big green">🎬<b>Export video</b><small id="expn"></small></button></div>
-</div></footer>
+</div>
+<div class="copyright">Copyright by : <span id="adminTrigger">YEOM BROS</span> · Copyright by : YEOM BROM</div>
+</footer>
 
 <dialog id="expBox">
 <h3>🎬 Exporting MP4 Video</h3>
@@ -80,17 +81,9 @@ html[data-mode="day"] .statusPill.expired{background:#fee2e2;color:#b91c1c;borde
 <label>Voice server link (Edge TTS)<input id="server" type="url" placeholder="https://your-name.onrender.com"></label>
 <button type="button" id="test" class="wide">Test voice server</button><p id="tested" role="status"></p></div>
 
-<div class="card">
-<b>🎟 User Access Key</b>
-<small>Paste a VD- key from Admin to activate and check its status.</small>
-<input id="userAccessKey" type="text" autocomplete="off" spellcheck="false" placeholder="VD-USER-XXXXXXXX-...">
-<div class="row"><button type="button" id="checkUserKey" class="main">Verify &amp; Save Key</button><button type="button" id="clearUserKey">Clear</button></div>
-<div class="statusPill" id="userKeyStatus">No user key entered</div>
-</div>
-
 <div class="card" id="adminCard" hidden>
-<b>🔑 Generate User Key (PIN 2026)</b>
-<small id="adminStatus">Create an access key to give to another user.</small>
+<b>🔐 Admin Key Console (PIN 2026)</b>
+<small id="adminStatus">Admin only: generate user keys and manage admin access.</small>
 <label style="display:block;margin-top:8px">User Label / Name<input id="userLabel" type="text" placeholder="e.g. Sokha or Editor 1"></label>
 <label style="display:block;margin-top:6px">Valid For (Days)<select id="userDays"><option value="7">7 Days</option><option value="30" selected>30 Days</option><option value="90">90 Days</option><option value="365">365 Days</option><option value="0">Lifetime</option></select></label>
 <button type="button" id="genUserKey" class="main wide">Generate Key for User</button>
@@ -141,8 +134,7 @@ const store={get(k,d){try{return localStorage.getItem(k)||d}catch{return d}},set
 const DEF={
   keys:store.get("keys",store.get("key","")),
   server:store.get("server",""),
-  bg:store.get("bg","0.1"),
-  userAccessKey:store.get("userAccessKey","")
+  bg:store.get("bg","0.1")
 };
 for(const k in DEF){if($(k)){$(k).value=store.get(k,DEF[k]);$(k).oninput=()=>{store.set(k,$(k).value);updateStorageInfo()}}}
 const MODELS=[["gemini-3.8-flash","3.8 Flash"],["gemini-3.6-flash","3.6 Flash"],["gemini-3.5-flash-lite","3.5 Flash-Lite"],["gemini-3.1-flash-lite","3.1 Flash-Lite"]];
@@ -162,20 +154,29 @@ $("cut").onchange=()=>{store.set("cut",$("cut").checked?"1":"0");lines.forEach(l
 const percent=()=>$("bgv").textContent=Math.round($("bg").value*100)+"%";percent();$("bg").addEventListener("input",percent);
 
 const MODES=[
-  ["night","🌙 Night","#0f1117"],
-  ["day","☀️ Day","#f4f6fb"],
-  ["amoled","🖤 AMOLED","#000000"],
-  ["sepia","📜 Warm Sepia","#1c1814"]
+  ["night","🌙","🌙 Night","#0f1117"],
+  ["day","☀️","☀️ Day","#f4f6fb"],
+  ["amoled","🖤","🖤 AMOLED","#000000"],
+  ["sepia","📜","📜 Warm Sepia","#1c1814"]
 ];
 function setMode(m){
   document.documentElement.setAttribute("data-mode",m);
   store.set("mode",m);
+  const found=MODES.find(x=>x[0]===m)||MODES[0];
   const meta=document.querySelector('meta[name="theme-color"]');
-  const found=MODES.find(x=>x[0]===m);
-  if(meta&&found)meta.content=found[2];
+  if(meta)meta.content=found[3];
+  document.querySelectorAll(".quickMode").forEach(b=>b.textContent=found[1]);
   [...$("modes").children].forEach(b=>b.classList.toggle("main",b.dataset.m===m));
 }
-$("modes").replaceChildren(...MODES.map(([id,label])=>{
+document.querySelectorAll(".quickMode").forEach(btn=>{
+  btn.onclick=()=>{
+    const cur=document.documentElement.getAttribute("data-mode")||"night";
+    const idx=MODES.findIndex(x=>x[0]===cur);
+    const next=MODES[(idx+1)%MODES.length][0];
+    setMode(next);
+  };
+});
+$("modes").replaceChildren(...MODES.map(([id,,label])=>{
   const b=document.createElement("button");
   b.type="button";
   b.dataset.m=id;
@@ -191,58 +192,18 @@ function theme(c){document.documentElement.style.setProperty("--a",c);store.set(
 $("themes").replaceChildren(...COLOURS.map((c,i)=>{const b=document.createElement("button");b.type="button";b.dataset.c=c;b.style.background=c;b.ariaLabel="Theme "+(i+1);b.onclick=()=>theme(c);return b}));
 theme(store.get("theme",COLOURS[0]));
 
-// User Access Key Verification & Status
-function parseUserKey(raw){
-  const key=(raw||"").trim();
-  if(!key)return{state:"empty",msg:"No user key entered"};
-  const parts=key.split("-");
-  if(parts.length<4||parts[0]!=="VD")return{state:"invalid",msg:"❌ Invalid key format (must start with VD-)"};
-  const b64=parts.slice(3).join("-");
-  try{
-    const padded=b64+"=".repeat((4-(b64.length%4))%4);
-    const data=JSON.parse(decodeURIComponent(escape(atob(padded))));
-    if(!data||typeof data.u!=="string"||typeof data.exp!=="number")throw 0;
-    const user=data.u||parts[1]||"USER";
-    if(data.exp===0){
-      return{state:"valid",user,msg:`✅ Valid Key · User: ${user} · Lifetime Access`};
-    }
-    const now=Date.now();
-    const dateStr=new Date(data.exp).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});
-    if(now>data.exp){
-      return{state:"expired",user,msg:`⛔ Expired Key · User: ${user} · Expired on ${dateStr}`};
-    }
-    const daysLeft=Math.max(1,Math.ceil((data.exp-now)/86400000));
-    return{state:"valid",user,msg:`✅ Valid Key · User: ${user} · ${daysLeft} day(s) left (until ${dateStr})`};
-  }catch{
-    return{state:"invalid",msg:"❌ Corrupted or unrecognized key"};
-  }
-}
-
-function refreshUserKeyUI(save=false){
-  const raw=$("userAccessKey").value.trim();
-  if(save)store.set("userAccessKey",raw);
-  const res=parseUserKey(raw);
-  const pill=$("userKeyStatus");
-  pill.textContent=res.msg;
-  pill.className="statusPill"+(res.state==="valid"?" valid":(res.state==="expired"||res.state==="invalid")?" expired":"");
-  return res;
-}
-$("checkUserKey").onclick=()=>{refreshUserKeyUI(true);updateStorageInfo()};
-$("clearUserKey").onclick=()=>{$("userAccessKey").value="";refreshUserKeyUI(true);updateStorageInfo()};
-refreshUserKeyUI(false);
-
-// Admin Unlock by 5 clicks + PIN 2026 to generate a key for another user
+// Admin-only key console unlocked by 5 clicks on YEOM BROS + PIN 2026
 const ADMIN_PIN="2026";
-let adminClicks=0,adminTimer=null,lastGeneratedKey="";
-function unlockAdminPrompt(){
-  if(!$("adminCard").hidden)return;
+let adminClicks=0,adminTimer=null,lastGeneratedKey="",adminUnlocked=false;
+function unlockAdminByYeomBros(){
   adminClicks++;
   clearTimeout(adminTimer);
   adminTimer=setTimeout(()=>{adminClicks=0},2000);
   if(adminClicks>=5){
     adminClicks=0;
-    const pin=prompt("Enter Admin PIN:");
+    const pin=prompt("Admin PIN:");
     if(pin===ADMIN_PIN){
+      adminUnlocked=true;
       $("adminCard").hidden=false;
       if(!$("set").open)$("set").showModal();
     }else if(pin!==null){
@@ -250,10 +211,10 @@ function unlockAdminPrompt(){
     }
   }
 }
-$("appTitle").onclick=unlockAdminPrompt;
-$("setTitle").onclick=unlockAdminPrompt;
+$("adminTrigger").onclick=unlockAdminByYeomBros;
 
 function makeUserKey(label,days){
+  if(!adminUnlocked)throw new Error("Admin access required");
   const clean=(label||"USER").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,12)||"USER";
   const rand=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(36).toUpperCase().padStart(2,"0")).join("").slice(0,8);
   const exp=Number(days)>0?(Date.now()+Number(days)*86400000):0;
@@ -262,11 +223,12 @@ function makeUserKey(label,days){
 }
 
 $("genUserKey").onclick=()=>{
+  if(!adminUnlocked)return alert("Admin only");
   const label=$("userLabel").value.trim()||"User";
   const days=Number($("userDays").value||30);
   const key=makeUserKey(label,days);
   lastGeneratedKey=key;
-  const expText=days>0?`Expires in ${days} day(s)`:"No expiration";
+  const expText=days>0?`Expires in ${days} day(s)`:"Lifetime";
   $("generatedKeyBox").hidden=false;
   $("generatedKeyBox").textContent=`User: ${label} (${expText})\nKey: ${key}`;
   $("copyUserKey").hidden=false;
@@ -275,16 +237,22 @@ $("genUserKey").onclick=()=>{
 };
 
 $("copyUserKey").onclick=async()=>{
-  if(!lastGeneratedKey)return;
+  if(!adminUnlocked||!lastGeneratedKey)return;
   try{
     await navigator.clipboard.writeText(lastGeneratedKey);
-    $("adminStatus").textContent="User key copied to clipboard ✔";
+    $("adminStatus").textContent="Key copied ✔";
   }catch{
-    prompt("Copy user key:",lastGeneratedKey);
+    prompt("Copy key:",lastGeneratedKey);
   }
 };
 
-$("lockAdmin").onclick=()=>{$("adminCard").hidden=true};
+$("lockAdmin").onclick=()=>{
+  adminUnlocked=false;
+  lastGeneratedKey="";
+  $("generatedKeyBox").hidden=true;
+  $("copyUserKey").hidden=true;
+  $("adminCard").hidden=true;
+};
 
 async function updateStorageInfo(){
   let lsBytes=0;
@@ -333,7 +301,7 @@ $("test").onclick=async()=>{$("tested").textContent="Testing... a sleeping serve
     await new Audio(URL.createObjectURL(blob)).play();
     $("tested").textContent="✅ Voice server works";}
   catch(e){$("tested").textContent="❌ "+e.message}};
-document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>{updateStorageInfo();refreshUserKeyUI(false);$("set").showModal()});
+document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>{updateStorageInfo();$("set").showModal()});
 
 let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null;
 const v=$("v"),say=t=>$("msg").textContent=t;
@@ -475,7 +443,7 @@ async function audio(){
 }
 async function task(fn){
   if(busy)return;halt();busy=true;
-  const els=[...document.querySelectorAll("#bar button,#more,#play,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear")];els.forEach(e=>e.disabled=true);
+  const els=[...document.querySelectorAll("#bar button,#more,#play,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear,.quickMode")];els.forEach(e=>e.disabled=true);
   try{await fn()}catch(err){say("Error: "+err.message)}
   busy=false;els.forEach(e=>e.disabled=false);render();
 }
