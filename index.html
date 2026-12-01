@@ -14,7 +14,7 @@ section{padding:14px 14px 175px}header{display:flex;gap:8px;align-items:center;m
 button,select,input,textarea,.step{font:inherit;color:inherit;background:var(--ctrl);border:1px solid var(--bd);border-radius:12px;padding:11px}
 button.main{background:var(--a);border-color:var(--a);color:#fff;font-weight:600}button:disabled{opacity:.4}
 .wide{width:100%;margin-top:10px}
-.step{display:block;padding:18px;margin-top:10px;background:var(--card)}.step small{display:block;color:var(--mut);word-break:break-all}.step.ok{border-color:#10b981}
+.step{display:block;padding:18px;margin-top:10px;background:var(--card);cursor:pointer}.step small{display:block;color:var(--mut);word-break:break-all}.step.ok{border-color:#10b981}
 .hero{text-align:center;padding:24px 0}.hero div{font-size:64px}.hero p{color:var(--mut)}
 .vwrap{position:relative;width:100%;background:#000;border-radius:12px;overflow:hidden}
 video{display:block;width:100%;max-height:36vh;background:#000}
@@ -34,7 +34,7 @@ video{display:block;width:100%;max-height:36vh;background:#000}
 .line{background:var(--card);border:1px solid var(--bd2);border-radius:12px;padding:10px;margin-bottom:8px}.line.on{border-color:var(--a)}.line.sel{background:var(--sel)}.head{display:flex;gap:6px;align-items:center}.head input{width:22px;height:22px}.head small{flex:1}.head button{padding:6px 9px}.delay{color:#f43f5e;font-size:12px;font-weight:600}#prog{display:flex;gap:8px;align-items:center}#prog progress{flex:1}
 .line small{color:var(--mut)}textarea{width:100%;margin-top:6px;resize:vertical}
 textarea.locked{opacity:.75;background:var(--bg);border-style:dashed}
-footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd2);padding:8px 10px}footer .row{margin:6px 0 0}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd2);padding:8px 10px;z-index:10}footer .row{margin:6px 0 0}
 #msg{font-size:13px;text-align:center;max-height:60px;overflow:auto}
 .copyright{margin-top:6px;font-size:11px;color:var(--mut);text-align:center;letter-spacing:.3px}
 .copyright span{cursor:pointer;user-select:none;font-weight:600;color:var(--fg)}
@@ -58,11 +58,11 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 <div class="hero"><div>🎙</div><h1>Dub a video</h1><p>Transcribe or import subtitles, translate, then generate a voice track.</p></div>
 <label class="step" id="s1">STEP 1 · <b>Video</b><small id="vn">Pick the video you want to dub</small><input id="vf" type="file" accept="video/*" hidden></label>
 <label class="step" id="s2">STEP 2 · <b>Subtitles</b> (optional)<small id="sn">Import .srt / .vtt, or Transcribe in the editor</small><input id="sf" type="file" accept=".srt,.vtt" hidden></label>
-<button id="open" class="main wide" disabled>→ Open editor</button>
-<button id="reset" class="wide">✕ Start over</button>
+<button type="button" id="open" class="main wide" disabled>→ Open editor</button>
+<button type="button" id="reset" class="wide">✕ Start over</button>
 </section>
 <section id="editor" hidden>
-<header><button id="back" aria-label="Back">←</button><b id="title"></b><button type="button" id="bgmBtn" class="iconBtn" aria-label="Background music" title="Background music">♪</button><button type="button" id="blurBtn" class="iconBtn" aria-label="Blur boxes" title="Blur boxes">⁘</button><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
+<header><button type="button" id="back" aria-label="Back">←</button><b id="title"></b><button type="button" id="bgmBtn" class="iconBtn" aria-label="Background music" title="Background music">♪</button><button type="button" id="blurBtn" class="iconBtn" aria-label="Blur boxes" title="Blur boxes">⁘</button><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
 <div class="vwrap" id="vwrap">
   <video id="v" controls playsinline></video>
   <div id="blurLayer"></div>
@@ -98,12 +98,12 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 </div>
 
 <div class="row"><select id="from" aria-label="Video language"></select><select id="to" aria-label="Dub language"></select></div>
-<div class="row"><button id="saveAudio" disabled>⬇ Audio</button><button id="saveSrt" disabled>⬇ SRT</button><button id="more" aria-label="Audio, SRT and import">⋮</button></div><label class="head" id="stats"><input id="all" type="checkbox" aria-label="Select all"><small id="count"></small><span id="picked"></span></label><div id="list"></div>
+<div class="row"><button type="button" id="saveAudio" disabled>⬇ Audio</button><button type="button" id="saveSrt" disabled>⬇ SRT</button><button type="button" id="more" aria-label="Audio, SRT and import">⋮</button></div><label class="head" id="stats"><input id="all" type="checkbox" aria-label="Select all"><small id="count"></small><span id="picked"></span></label><div id="list"></div>
 </section>
-<footer><div id="msg" role="status">Pick a video to start.</div><div id="prog" hidden><progress id="pbar"></progress><span id="pnum"></span><button id="halt">Stop</button></div>
+<footer><div id="msg" role="status">Pick a video to start.</div><div id="prog" hidden><progress id="pbar"></progress><span id="pnum"></span><button type="button" id="halt">Stop</button></div>
 <div id="bar" hidden>
-<div class="row" id="start"><button id="ext" class="main">1 Audio</button><button id="trans">2 SRT</button><button id="imp">Import</button><button id="paste">Paste</button></div>
-<div class="row" id="steps" hidden><button id="tr" class="big blue">文A<b>Translate</b><small id="trn"></small></button><button id="gen" class="big main">🎙<b>Generate</b><small id="genn"></small></button><button id="exp" class="big green">🎬<b>Export video</b><small id="expn"></small></button></div>
+<div class="row" id="start"><button type="button" id="ext" class="main">1 Audio</button><button type="button" id="trans">2 SRT</button><button type="button" id="imp">Import</button><button type="button" id="paste">Paste</button></div>
+<div class="row" id="steps" hidden><button type="button" id="tr" class="big blue">文A<b>Translate</b><small id="trn"></small></button><button type="button" id="gen" class="big main">🎙<b>Generate</b><small id="genn"></small></button><button type="button" id="exp" class="big green">🎬<b>Export video</b><small id="expn"></small></button></div>
 </div>
 <div class="copyright">Copyright by : <span id="adminTrigger">YEOM BROS</span></div>
 </footer>
@@ -120,10 +120,10 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 <textarea id="ptext" rows="14" placeholder="1&#10;00:00:01,000 --> 00:00:03,000&#10;text"></textarea>
 <label class="sw"><span>This text is already translated<small>Turn on to go straight to Generate.</small></span><input id="pdone" type="checkbox" role="switch"></label>
 <p id="perr" role="status"></p>
-<div class="row"><button id="pcancel">Cancel</button><button id="puse" class="main">Use this SRT</button></div></dialog>
+<div class="row"><button type="button" id="pcancel">Cancel</button><button type="button" id="puse" class="main">Use this SRT</button></div></dialog>
 
 <dialog id="set"><form method="dialog">
-<header><button aria-label="Back">←</button><b id="setTitle">Settings</b></header>
+<header><button type="submit" aria-label="Back">←</button><b id="setTitle">Settings</b></header>
 <details class="card"><summary>✨ Transcribe with<small id="mname"></small></summary><div class="chips" id="models"></div></details>
 <div class="card"><label>Gemini API keys, one per line (transcribe only)<textarea id="keys" rows="3" autocomplete="off" spellcheck="false" placeholder="key 1&#10;key 2"></textarea></label>
 <label>Voice server link (Edge TTS)<input id="server" type="url" placeholder="https://your-name.onrender.com"></label>
@@ -160,9 +160,18 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 <button type="button" id="clearStorage" class="wide danger">🗑 Clear Cache &amp; App Storage</button>
 </div>
 
-<button class="main wide">Done</button></form></dialog>
+<button type="submit" class="main wide">Done</button></form></dialog>
 
 <script>
+window.addEventListener("error",e=>{
+  const m=document.getElementById("msg");
+  if(m)m.textContent="App error: "+(e.message||"Script error");
+});
+window.addEventListener("unhandledrejection",e=>{
+  const m=document.getElementById("msg");
+  if(m)m.textContent="Error: "+(e.reason?.message||e.reason||"Unknown error");
+});
+
 const $=id=>document.getElementById(id);
 const LANGS={
 Khmer:["km",["km-KH-SreymomNeural","km-KH-PisethNeural"]],
@@ -178,7 +187,7 @@ Indonesian:["id",["id-ID-GadisNeural","id-ID-ArdiNeural"]],
 Hindi:["hi",["hi-IN-SwaraNeural","hi-IN-MadhurNeural"]]};
 for(const n in LANGS){$("from").add(new Option(n,n));$("to").add(new Option(n,n))}
 $("from").value="Chinese";$("to").value="Khmer";
-const store={get(k,d){try{return localStorage.getItem(k)||d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const DEF={
   keys:store.get("keys",store.get("key","")),
   server:store.get("server","")
@@ -239,6 +248,18 @@ function theme(c){document.documentElement.style.setProperty("--a",c);store.set(
   [...$("themes").children].forEach(b=>b.classList.toggle("on",b.dataset.c===c))}
 $("themes").replaceChildren(...COLOURS.map((c,i)=>{const b=document.createElement("button");b.type="button";b.dataset.c=c;b.style.background=c;b.ariaLabel="Theme "+(i+1);b.onclick=()=>theme(c);return b}));
 theme(store.get("theme",COLOURS[0]));
+
+// Safe dialog open/close helpers for older mobile WebViews
+function openDlg(d){
+  if(!d)return;
+  if(typeof d.showModal==="function"){try{if(!d.open)d.showModal();return}catch{}}
+  d.setAttribute("open","");
+}
+function closeDlg(d){
+  if(!d)return;
+  if(typeof d.close==="function"){try{if(d.open)d.close();return}catch{}}
+  d.removeAttribute("open");
+}
 
 // Blur boxes & Background Music state
 let blurBoxes=[],bgmBuf=null,bgmTitle="";
@@ -390,7 +411,7 @@ function unlockAdminByYeomBros(){
     if(pin===ADMIN_PIN){
       adminUnlocked=true;
       $("adminCard").hidden=false;
-      if(!$("set").open)$("set").showModal();
+      openDlg($("set"));
     }else if(pin!==null){
       alert("Incorrect PIN");
     }
@@ -401,7 +422,12 @@ $("adminTrigger").onclick=unlockAdminByYeomBros;
 function makeUserKey(label,days){
   if(!adminUnlocked)throw new Error("Admin access required");
   const clean=(label||"USER").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,12)||"USER";
-  const rand=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(36).toUpperCase().padStart(2,"0")).join("").slice(0,8);
+  let rand="";
+  if(window.crypto&&crypto.getRandomValues){
+    rand=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(36).toUpperCase().padStart(2,"0")).join("").slice(0,8);
+  }else{
+    rand=Math.random().toString(36).toUpperCase().slice(2,10).padEnd(8,"X");
+  }
   const exp=Number(days)>0?(Date.now()+Number(days)*86400000):0;
   const payload=btoa(unescape(encodeURIComponent(JSON.stringify({u:clean,exp,ts:Date.now()})))).replace(/=+$/,"");
   return `VD-${clean}-${rand}-${payload}`;
@@ -486,7 +512,7 @@ $("test").onclick=async()=>{$("tested").textContent="Testing... a sleeping serve
     await new Audio(URL.createObjectURL(blob)).play();
     $("tested").textContent="✅ Voice server works";}
   catch(e){$("tested").textContent="❌ "+e.message}};
-document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>{updateStorageInfo();$("set").showModal()});
+document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>{updateStorageInfo();openDlg($("set"))});
 
 let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null,exporting=false,syncingPlay=false;
 const v=$("v"),say=t=>$("msg").textContent=t;
@@ -508,7 +534,7 @@ function update(){
   $("trn").textContent=`${tr}/${n}`;$("genn").textContent=sel?`${sel}/${n} selected`:`${vo}/${n}`;$("expn").textContent=vo?vo+" voiced":"";
 }
 $("more").onclick=()=>{showStart=!showStart;update()};
-const late=l=>l.buf&&l.buf.duration>l.room*1.15;
+const late=l=>l.buf&&l.room&&l.buf.duration>l.room*1.15;
 const lineVoice=l=>l.g===undefined?$("voice").value:LANGS[$("to").value][1][l.g];
 const isMale=l=>LANGS[$("to").value][1].indexOf(lineVoice(l))===1;
 function render(){
@@ -517,11 +543,11 @@ function render(){
     const d=el("div",{className:"line"+(l.sel?" sel":"")}),head=el("div",{className:"head"});
     const box=el("input",{type:"checkbox",checked:!!l.sel,disabled:busy,ariaLabel:"Select line "+(i+1)});
     box.onchange=()=>{l.sel=box.checked;render()};
-    const sex=el("button",{textContent:isMale(l)?"♂ Male":"♀ Female",disabled:busy});
+    const sex=el("button",{type:"button",textContent:isMale(l)?"♂ Male":"♀ Female",disabled:busy});
     sex.onclick=()=>{l.g=isMale(l)?0:1;l.buf=null;render()};
     const isLocked=Boolean(l.locked&&l.buf);
-    const pen=el("button",{textContent:"🖋️",disabled:busy,title:isLocked?"Edit line text":"Save line text",ariaLabel:isLocked?"Edit line text":"Save line text"});
-    const act=el("button",{textContent:l.buf?"▶":"🎤",disabled:busy||!l.out,ariaLabel:l.buf?"Play line":"Create voice"});
+    const pen=el("button",{type:"button",textContent:"🖋️",disabled:busy,title:isLocked?"Edit line text":"Save line text",ariaLabel:isLocked?"Edit line text":"Save line text"});
+    const act=el("button",{type:"button",textContent:l.buf?"▶":"🎤",disabled:busy||!l.out,ariaLabel:l.buf?"Play line":"Create voice"});
     act.onclick=()=>l.buf?playLine(l):generate([i]);
     head.append(box,el("small",{textContent:`#${i+1} ${stamp(l.start).slice(3,8)} → ${stamp(l.end).slice(3,8)}`}));
     if(late(l))head.append(el("span",{className:"delay",textContent:"delay"}));
@@ -562,13 +588,13 @@ async function loadSubs(e){const f=e.target.files[0];if(!f)return;const p=parse(
   if(!p.length)return say("No subtitle lines found in that file");
   lines=p;$("sn").textContent=f.name;$("s2").classList.add("ok");render();say(p.length+" lines loaded")}
 $("sf").onchange=loadSubs;$("imp").onclick=()=>$("sf").click();
-$("paste").onclick=()=>{$("perr").textContent="";$("pd").showModal()};
-$("pcancel").onclick=()=>$("pd").close();
+$("paste").onclick=()=>{$("perr").textContent="";openDlg($("pd"))};
+$("pcancel").onclick=()=>closeDlg($("pd"));
 $("puse").onclick=()=>{
   const p=parse($("ptext").value);
   if(!p.length){$("perr").textContent="No subtitle lines found. Each line needs a time like 00:00:01,000 --> 00:00:03,000";return}
   if($("pdone").checked)p.forEach(l=>l.out=l.src);
-  lines=p;showStart=false;$("ptext").value="";$("pd").close();render();say(p.length+" lines pasted. Next: tap "+($("pdone").checked?"Generate.":"Translate."));
+  lines=p;showStart=false;$("ptext").value="";closeDlg($("pd"));render();say(p.length+" lines pasted. Next: tap "+($("pdone").checked?"Generate.":"Translate."));
 };
 function show(ed){$("home").hidden=ed;$("editor").hidden=!ed;$("bar").hidden=!ed;if(!ed)halt()}
 $("open").onclick=()=>{show(true);render()};$("back").onclick=()=>{if(!busy)show(false)};
@@ -577,7 +603,7 @@ $("reset").onclick=()=>location.reload();
 let keyAt=0;
 async function gemini(body){
   const keys=$("keys").value.split(/[\s,]+/).filter(Boolean);
-  if(!keys.length){$("set").showModal();throw new Error("Add a Gemini API key in Settings")}
+  if(!keys.length){openDlg($("set"));throw new Error("Add a Gemini API key in Settings")}
   let fail="";
   for(let n=0;n<keys.length;n++){
     const i=(keyAt+n)%keys.length;say(`Transcribing with key ${i+1}/${keys.length}...`);
@@ -691,7 +717,7 @@ $("from").onchange=()=>{lines.forEach(l=>{l.out="";l.buf=null;l.locked=false});r
 function generate(which){
   return task(async()=>{
     if(!which.length)throw new Error("Nothing to create. Tick lines or clear selection to generate unvoiced lines.");
-    if(!server()){$("set").showModal();throw new Error("Add the voice server link in Settings")}
+    if(!server()){openDlg($("set"));throw new Error("Add the voice server link in Settings")}
     stopped=false;$("prog").hidden=false;$("halt").disabled=false;$("pbar").max=which.length;
     let done=0;
     try{
@@ -795,7 +821,6 @@ v.addEventListener("play",()=>{
   }
 });
 
-// Render combined new voice lines + optional background music
 async function renderCombinedAudioTrack(totalDur){
   const sr=24000;
   const len=Math.max(sr,Math.ceil(totalDur*sr));
@@ -841,7 +866,6 @@ function drawFrameWithBlurs(g,srcVideo,w,h){
       g.drawImage(srcVideo,-px,-px,w+px*2,h+px*2);
       g.filter="none";
     }else{
-      // Pixelate fallback if Canvas filter is unavailable
       const sw=Math.max(2,Math.round(bw/14)),sh=Math.max(2,Math.round(bh/14));
       const tmp=document.createElement("canvas");
       tmp.width=sw;tmp.height=sh;
@@ -881,7 +905,7 @@ function triggerAutoSave(url, filename){
 $("expCancel").onclick=()=>{
   exporting=false;
   halt();
-  if($("expBox").open)$("expBox").close();
+  closeDlg($("expBox"));
   say("Export cancelled");
 };
 
@@ -910,10 +934,10 @@ async function exportVideoFull(){
   $("expInfo").textContent="Rendering audio track...";
   $("expSave").style.display="none";
   $("expCancel").textContent="Cancel";
-  $("expBox").showModal();
+  openDlg($("expBox"));
 
   const renderedAudio=await renderCombinedAudioTrack(totalDur);
-  if(!exporting){if($("expBox").open)$("expBox").close();return;}
+  if(!exporting){closeDlg($("expBox"));return;}
 
   const a=await audio();
   const dest=a.createMediaStreamDestination();
@@ -958,7 +982,6 @@ async function exportVideoFull(){
   const stream=new MediaStream([...vStream.getVideoTracks(),...dest.stream.getAudioTracks()]);
   const chunks=[];
   const mimeType=pickRecorderType();
-  // Record as a single complete container (no timeslice fragmentation) so mobile Gallery reads full duration
   const rec=new MediaRecorder(stream,mimeType?{mimeType,videoBitsPerSecond:4e6}:{videoBitsPerSecond:4e6});
   rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
 
@@ -1020,7 +1043,7 @@ async function exportVideoFull(){
   v.muted=false;
 
   if(!chunks.length){
-    if($("expBox").open)$("expBox").close();
+    closeDlg($("expBox"));
     throw new Error("No video data recorded");
   }
 
@@ -1053,7 +1076,7 @@ async function exportVideoFull(){
 
 $("exp").onclick=()=>task(exportVideoFull).catch(e=>{
   exporting=false;
-  if($("expBox").open)$("expBox").close();
+  closeDlg($("expBox"));
   say("Error: "+e.message);
 });
 v.ontimeupdate=()=>{[...$("list").children].forEach((d,i)=>d.classList.toggle("on",lines[i]&&v.currentTime>=lines[i].start&&v.currentTime<lines[i].end))};
