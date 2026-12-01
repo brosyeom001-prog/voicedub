@@ -37,9 +37,14 @@ dialog{background:#0f1117;color:inherit;border:0;width:100%;height:100%;max-widt
 </section>
 <footer><div id="msg" role="status">Pick a video to start.</div><div id="prog" hidden><progress id="pbar"></progress><span id="pnum"></span><button id="halt">Stop</button></div>
 <div id="bar" hidden>
-<div class="row" id="start"><button id="ext" class="main">1 Audio</button><button id="trans">2 SRT</button><button id="imp">Import</button></div>
+<div class="row" id="start"><button id="ext" class="main">1 Audio</button><button id="trans">2 SRT</button><button id="imp">Import</button><button id="paste">Paste</button></div>
 <div class="row" id="steps" hidden><button id="tr" class="big blue">文A<b>Translate</b><small id="trn"></small></button><button id="gen" class="big main">🎙<b>Generate</b><small id="genn"></small></button><button id="exp" class="big green">🎬<b>Export video</b><small id="expn"></small></button></div>
 </div></footer>
+<dialog id="pd"><h3>Paste SRT</h3>
+<textarea id="ptext" rows="14" placeholder="1&#10;00:00:01,000 --> 00:00:03,000&#10;text"></textarea>
+<label class="sw"><span>This text is already translated<small>Turn on to go straight to Generate.</small></span><input id="pdone" type="checkbox" role="switch"></label>
+<p id="perr" role="status"></p>
+<div class="row"><button id="pcancel">Cancel</button><button id="puse" class="main">Use this SRT</button></div></dialog>
 <dialog id="set"><form method="dialog">
 <header><button aria-label="Back">←</button><b>Settings</b></header>
 <details class="card"><summary>✨ Transcribe with<small id="mname"></small></summary><div class="chips" id="models"></div></details>
@@ -147,6 +152,14 @@ async function loadSubs(e){const f=e.target.files[0];if(!f)return;const p=parse(
   if(!p.length)return say("No subtitle lines found in that file");
   lines=p;$("sn").textContent=f.name;$("s2").classList.add("ok");render();say(p.length+" lines loaded")}
 $("sf").onchange=loadSubs;$("imp").onclick=()=>$("sf").click();
+$("paste").onclick=()=>{$("perr").textContent="";$("pd").showModal()};
+$("pcancel").onclick=()=>$("pd").close();
+$("puse").onclick=()=>{
+  const p=parse($("ptext").value);
+  if(!p.length){$("perr").textContent="No subtitle lines found. Each line needs a time like 00:00:01,000 --> 00:00:03,000";return}
+  if($("pdone").checked)p.forEach(l=>l.out=l.src);
+  lines=p;showStart=false;$("ptext").value="";$("pd").close();render();say(p.length+" lines pasted. Next: tap "+($("pdone").checked?"Generate.":"Translate."));
+};
 function show(ed){$("home").hidden=ed;$("editor").hidden=!ed;$("bar").hidden=!ed;if(!ed)halt()}
 $("open").onclick=()=>{show(true);render()};$("back").onclick=()=>{if(!busy)show(false)};
 $("reset").onclick=()=>location.reload();
