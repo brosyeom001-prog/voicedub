@@ -19,8 +19,9 @@ button.main{background:var(--a);border-color:var(--a);color:#fff;font-weight:600
 video{width:100%;max-height:34vh;background:#000;border-radius:12px}
 .row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1;min-width:0}
 #stats{margin:10px 2px}#count{color:var(--mut)}#picked{color:var(--a);font-size:13px;font-weight:600}.big b,.big small{display:block;font-size:14px}.big small{font-size:12px;opacity:.85;min-height:16px}.blue{background:var(--blue-bg);color:var(--blue-fg)}.green{background:var(--green-bg);color:var(--green-fg)}
-.line{background:var(--card);border:1px solid var(--bd2);border-radius:12px;padding:10px;margin-bottom:8px}.line.on{border-color:var(--a)}.line.sel{background:var(--sel)}.head{display:flex;gap:8px;align-items:center}.head input{width:22px;height:22px}.head small{flex:1}.head button{padding:6px 10px}.delay{color:#f43f5e;font-size:12px;font-weight:600}#prog{display:flex;gap:8px;align-items:center}#prog progress{flex:1}
+.line{background:var(--card);border:1px solid var(--bd2);border-radius:12px;padding:10px;margin-bottom:8px}.line.on{border-color:var(--a)}.line.sel{background:var(--sel)}.head{display:flex;gap:6px;align-items:center}.head input{width:22px;height:22px}.head small{flex:1}.head button{padding:6px 9px}.delay{color:#f43f5e;font-size:12px;font-weight:600}#prog{display:flex;gap:8px;align-items:center}#prog progress{flex:1}
 .line small{color:var(--mut)}textarea{width:100%;margin-top:6px;resize:vertical}
+textarea.locked{opacity:.75;background:var(--bg);border-style:dashed}
 footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd2);padding:8px 10px}footer .row{margin:6px 0 0}
 #msg{font-size:13px;text-align:center;max-height:60px;overflow:auto}
 .copyright{margin-top:6px;font-size:11px;color:var(--mut);text-align:center;letter-spacing:.3px}
@@ -61,11 +62,11 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 </footer>
 
 <dialog id="expBox">
-<h3>🎬 Exporting MP4 Video</h3>
+<h3>🎬 Exporting Video</h3>
 <div id="expPct">0%</div>
 <progress id="expBar" max="100" value="0"></progress>
 <small id="expInfo">Preparing video and audio tracks...</small>
-<div class="row" style="margin-top:14px"><button type="button" id="expCancel">Cancel</button><a id="expSave" class="main" style="display:none;padding:11px;border-radius:12px;text-decoration:none;background:var(--a);color:#fff;font-weight:600" download="dubbed.mp4">⬇ Save MP4</a></div>
+<div class="row" style="margin-top:14px"><button type="button" id="expCancel">Cancel</button><a id="expSave" class="main" style="display:none;padding:11px;border-radius:12px;text-decoration:none;background:var(--a);color:#fff;font-weight:600" download="dubbed.mp4">⬇ Save Video</a></div>
 </dialog>
 
 <dialog id="pd"><h3>Paste SRT</h3>
@@ -309,7 +310,7 @@ const secs=t=>String(t).trim().split(/\s/)[0].replace(",",".").split(":").reduce
 const parse=text=>text.replace(/^\uFEFF/,"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>{
   const r=b.split("\n"),i=r.findIndex(x=>x.includes("-->"));if(i<0)return null;
   const [a,z]=r[i].split("-->");
-  return {start:secs(a),end:secs(z),src:r.slice(i+1).join(" ").replace(/<[^>]+>/g,"").trim(),out:""};
+  return {start:secs(a),end:secs(z),src:r.slice(i+1).join(" ").replace(/<[^>]+>/g,"").trim(),out:"",locked:false};
 }).filter(l=>l&&l.src);
 const stamp=s=>{const ms=Math.round(s*1000),p=(n,w=2)=>String(n).padStart(w,"0");
   return `${p(Math.floor(ms/3600000))}:${p(Math.floor(ms/60000)%60)}:${p(Math.floor(ms/1000)%60)},${p(ms%1000,3)}`};
@@ -334,13 +335,32 @@ function render(){
     box.onchange=()=>{l.sel=box.checked;render()};
     const sex=el("button",{textContent:isMale(l)?"♂ Male":"♀ Female",disabled:busy});
     sex.onclick=()=>{l.g=isMale(l)?0:1;l.buf=null;render()};
+    const isLocked=Boolean(l.locked&&l.buf);
+    const pen=el("button",{textContent:"🖋️",disabled:busy,title:isLocked?"Edit line text":"Save line text",ariaLabel:isLocked?"Edit line text":"Save line text"});
     const act=el("button",{textContent:l.buf?"▶":"🎤",disabled:busy||!l.out,ariaLabel:l.buf?"Play line":"Create voice"});
     act.onclick=()=>l.buf?playLine(l):generate([i]);
     head.append(box,el("small",{textContent:`#${i+1} ${stamp(l.start).slice(3,8)} → ${stamp(l.end).slice(3,8)}`}));
     if(late(l))head.append(el("span",{className:"delay",textContent:"delay"}));
-    head.append(sex,act);
-    const t=el("textarea",{value:l.out,placeholder:"Translation",disabled:busy});
-    t.oninput=()=>{l.out=t.value;l.buf=null;act.textContent="🎤";act.disabled=!l.out;act.onclick=()=>generate([i]);update()};
+    head.append(sex,pen,act);
+    const t=el("textarea",{value:l.out,placeholder:"Translation",disabled:busy,readOnly:isLocked,className:isLocked?"locked":""});
+    pen.onclick=()=>{
+      if(t.readOnly){
+        l.locked=false;
+        t.readOnly=false;
+        t.classList.remove("locked");
+        t.focus();
+        t.setSelectionRange(t.value.length,t.value.length);
+        say(`Editing line #${i+1}...`);
+      }else{
+        l.out=t.value;
+        l.locked=Boolean(l.buf);
+        t.readOnly=l.locked;
+        t.classList.toggle("locked",l.locked);
+        say(`Line #${i+1} text saved.`);
+        update();
+      }
+    };
+    t.oninput=()=>{l.out=t.value;l.buf=null;l.locked=false;t.readOnly=false;t.classList.remove("locked");act.textContent="🎤";act.disabled=!l.out;act.onclick=()=>generate([i]);update()};
     d.append(head,el("small",{textContent:l.src}),t);return d;
   }));update();
 }
@@ -352,7 +372,7 @@ async function playLine(l){
   n.start();
 }
 $("all").onchange=()=>{lines.forEach(l=>l.sel=$("all").checked);render()};
-$("vf").onchange=e=>{const f=e.target.files[0];if(!f)return;file=f;sound=null;lines.forEach(l=>l.buf=null);
+$("vf").onchange=e=>{const f=e.target.files[0];if(!f)return;file=f;sound=null;lines.forEach(l=>{l.buf=null;l.locked=false});
   URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);$("vn").textContent=$("title").textContent=f.name;$("s1").classList.add("ok");$("open").disabled=false;say("Video ready.")};
 async function loadSubs(e){const f=e.target.files[0];if(!f)return;const p=parse(await f.text());e.target.value="";
   if(!p.length)return say("No subtitle lines found in that file");
@@ -427,7 +447,7 @@ async function voiceLine(i){
   const voice=lineVoice(l);let buf=await edge(l.out.trim(),0,voice),rate=0;
   const target=buf.duration>room?room:buf.duration<spoken*.9?spoken:0;
   if(target){rate=Math.round(Math.max(-30,Math.min(80,(buf.duration/target-1)*100)));if(rate)buf=await edge(l.out.trim(),rate,voice)}
-  l.buf=buf;l.fit=rate;l.room=room;
+  l.buf=buf;l.fit=rate;l.room=room;l.locked=true;
 }
 function wav(data,rate){
   const b=new DataView(new ArrayBuffer(44+data.length*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
@@ -469,7 +489,7 @@ $("trans").onclick=()=>task(async()=>{
   if(!sound)await extract();
   const data=await b64(sound);
   const out=await gemini({model,input:[{type:"text",text:`Transcribe the ${$("from").value} speech. Reply with only a JSON array of {"start":seconds,"end":seconds,"text":string}, one short sentence per item.`},{type:"audio",data,mime_type:"audio/wav"}]});
-  lines=out.map(x=>({start:Number(x.start),end:Number(x.end),src:String(x.text),out:""})).filter(l=>l.end>l.start);
+  lines=out.map(x=>({start:Number(x.start),end:Number(x.end),src:String(x.text),out:"",locked:false})).filter(l=>l.end>l.start);
   if(!lines.length)throw new Error("No speech was found");
   render();say(`SRT ready: ${lines.length} lines. Next: tap Translate.`);
 });
@@ -478,12 +498,12 @@ $("tr").onclick=()=>task(async()=>{
   const from=LANGS[$("from").value][0],to=LANGS[$("to").value][0];
   for(const [i,l] of lines.entries()){
     if(l.out)continue;say(`Translating ${i+1}/${lines.length}...`);
-    l.out=from===to?l.src:await translate(l.src,from,to);l.buf=null;
+    l.out=from===to?l.src:await translate(l.src,from,to);l.buf=null;l.locked=false;
   }
   render();say("Translated. Check the text, then tap Generate.");
 });
-$("to").onchange=()=>{voices();lines.forEach(l=>{l.out="";l.buf=null});render()};
-$("from").onchange=()=>{lines.forEach(l=>{l.out="";l.buf=null});render()};
+$("to").onchange=()=>{voices();lines.forEach(l=>{l.out="";l.buf=null;l.locked=false});render()};
+$("from").onchange=()=>{lines.forEach(l=>{l.out="";l.buf=null;l.locked=false});render()};
 function generate(which){
   return task(async()=>{
     if(!which.length)throw new Error("Nothing to create. Tick lines or clear selection to generate unvoiced lines.");
@@ -517,6 +537,7 @@ function halt(){
   cancelAnimationFrame(s.raf);
   try{s.out.disconnect()}catch{}
   v.onended=null;
+  v.onpause=null;
   v.muted=false;
   s.done?.();
 }
@@ -528,6 +549,7 @@ $("expCancel").onclick=()=>{
 function pickRecorderType(){
   if(typeof MediaRecorder==="undefined")return "";
   const types=[
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
     "video/mp4;codecs=avc1,mp4a.40.2",
     "video/mp4",
     "video/webm;codecs=vp8,opus",
@@ -542,8 +564,19 @@ async function run(record){
   halt();
   const a=await audio();
   const out=a.createGain();
-  const s=session={nodes:[],out,raf:0,timer:0};
+  const s=session={nodes:[],out,raf:0,timer:0,recording:record};
   let rec=null,chunks=[],canvas=null,dest=null,stream=null;
+
+  // Ensure full video metadata and duration are loaded before playback/export
+  if(!Number.isFinite(v.duration)||v.duration<=0||!v.videoWidth){
+    await new Promise(f=>{
+      const ok=()=>{v.removeEventListener("loadedmetadata",ok);f()};
+      v.addEventListener("loadedmetadata",ok,{once:true});
+      setTimeout(ok,1500);
+    });
+  }
+  const maxLineEnd=lines.reduce((m,l)=>Math.max(m,Number(l.end)||0),0);
+  const totalDur=(Number.isFinite(v.duration)&&v.duration>0)?v.duration:maxLineEnd;
 
   v.pause();
   v.muted=true;
@@ -553,14 +586,14 @@ async function run(record){
     let done=false;
     const ok=()=>{if(done)return;done=true;v.removeEventListener("seeked",ok);f()};
     v.addEventListener("seeked",ok,{once:true});
-    setTimeout(ok,400);
+    setTimeout(ok,500);
   });
 
   if(record){
     if(typeof MediaRecorder==="undefined")throw new Error("Video export is not supported in this browser");
     $("expPct").textContent="0%";
     $("expBar").value=0;
-    $("expInfo").textContent="Rendering video with dubbed audio...";
+    $("expInfo").textContent=`Rendering full video (${totalDur.toFixed(1)}s)...`;
     $("expSave").style.display="none";
     $("expCancel").textContent="Cancel";
     $("expBox").showModal();
@@ -570,6 +603,8 @@ async function run(record){
     canvas.width=w;
     canvas.height=h;
     const g=canvas.getContext("2d");
+    g.fillStyle="#000";
+    g.fillRect(0,0,w,h);
     const draw=()=>{
       if(session!==s)return;
       if(v.readyState>=2)g.drawImage(v,0,0,w,h);
@@ -601,16 +636,27 @@ async function run(record){
     }catch{}
   }
 
+  // Only stop preview when user pauses manually; during export keep playing through the entire duration
+  v.onpause=()=>{
+    if(session!==s||v.ended)return;
+    if(record){
+      if(v.currentTime<(totalDur-0.25))v.play().catch(()=>{});
+    }else{
+      halt();
+    }
+  };
+
   await v.play();
   if(session!==s)return;
   if(rec){
     rec.start(250);
     s.timer=setInterval(()=>{
-      if(!v.duration)return;
-      const pct=Math.min(99,Math.round((v.currentTime/v.duration)*100));
+      if(session!==s)return;
+      const cur=v.currentTime||0;
+      const pct=totalDur>0?Math.min(99,Math.round((cur/totalDur)*100)):0;
       $("expPct").textContent=pct+"%";
       $("expBar").value=pct;
-      $("expInfo").textContent=`Exporting MP4... ${pct}% (${v.currentTime.toFixed(1)}s / ${v.duration.toFixed(1)}s)`;
+      $("expInfo").textContent=`Exporting video... ${pct}% (${cur.toFixed(1)}s / ${totalDur.toFixed(1)}s)`;
     },200);
   }
 
@@ -619,7 +665,7 @@ async function run(record){
   lines.forEach((l,i)=>{
     if(!l.buf)return;
     const n=a.createBufferSource();
-    const next=lines[i+1]?.start??(v.duration||l.end);
+    const next=lines[i+1]?.start??totalDur;
     n.buffer=l.buf;
     n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
     n.connect(out);
@@ -627,47 +673,58 @@ async function run(record){
     s.nodes.push(n);
   });
 
-  say(record?"Exporting MP4 video...":"Playing preview with dubbed audio...");
-  await new Promise(done=>{s.done=done;v.onended=halt});
+  say(record?`Exporting full video (${totalDur.toFixed(1)}s)...`:"Playing preview with dubbed audio...");
+  await new Promise(done=>{
+    s.done=done;
+    v.onended=()=>{
+      if(record&&rec&&rec.state==="recording"){
+        // Flush final video/audio frames before stopping MediaRecorder
+        setTimeout(()=>{if(session===s)halt()},350);
+      }else{
+        halt();
+      }
+    };
+  });
 
   if(!rec)return;
-  const complete=v.ended||v.currentTime>=(v.duration-0.15);
+  const reachedEnd=v.ended||(totalDur>0&&v.currentTime>=(totalDur-0.35));
   await new Promise(f=>{
     if(rec.state==="inactive")return f();
     rec.onstop=f;
+    try{rec.requestData()}catch{}
     try{rec.stop()}catch{f()}
   });
   stream?.getTracks().forEach(t=>t.stop());
 
-  if(!complete||!chunks.length){
+  if(!reachedEnd||!chunks.length){
     if($("expBox").open)$("expBox").close();
-    return say("Export cancelled or no video recorded");
+    return say("Export cancelled or incomplete");
   }
 
   $("expPct").textContent="100%";
   $("expBar").value=100;
   const mime=rec.mimeType||"video/mp4";
+  const ext=mime.includes("mp4")?"mp4":"webm";
   const blob=new Blob(chunks,{type:mime});
   const url=URL.createObjectURL(blob);
   const mb=(blob.size/1048576).toFixed(1);
-  $("expInfo").textContent=`Done! File ready (${mb} MB)`;
+  $("expInfo").textContent=`Done! Full video (${totalDur.toFixed(1)}s · ${mb} MB)`;
   $("expCancel").textContent="Close";
   $("expSave").href=url;
-  $("expSave").download="dubbed.mp4";
-  $("expSave").textContent=`⬇ Save MP4 (${mb} MB)`;
+  $("expSave").download="dubbed."+ext;
+  $("expSave").textContent=`⬇ Save ${ext.toUpperCase()} (${mb} MB)`;
   $("expSave").style.display="block";
 
   const link=document.createElement("a");
   link.href=url;
-  link.download="dubbed.mp4";
-  link.textContent=`⬇ Save dubbed.mp4 (${mb} MB)`;
+  link.download="dubbed."+ext;
+  link.textContent=`⬇ Save dubbed.${ext} (${mb} MB)`;
   link.style.color="var(--a)";
   $("msg").replaceChildren(link);
   link.click();
 }
 $("play").onclick=()=>run(false).catch(e=>say("Error: "+e.message));
 $("exp").onclick=()=>task(()=>run(true)).catch(()=>{if($("expBox").open)$("expBox").close()});
-v.onpause=()=>{if(session&&!v.ended)halt()};
 v.ontimeupdate=()=>{[...$("list").children].forEach((d,i)=>d.classList.toggle("on",lines[i]&&v.currentTime>=lines[i].start&&v.currentTime<lines[i].end))};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
