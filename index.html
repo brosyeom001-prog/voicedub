@@ -28,7 +28,7 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:
 .copyright span{cursor:pointer;user-select:none;font-weight:600;color:var(--fg)}
 dialog{background:var(--bg);color:var(--fg);border:0;width:100%;height:100%;max-width:560px;max-height:100%;padding:14px}
 dialog::backdrop{background:rgba(0,0,0,.65)}
-.card{background:var(--card);border:1px solid var(--bd2);border-radius:16px;padding:14px;margin-bottom:10px;display:block}h4{color:var(--mut);letter-spacing:2px;margin:16px 4px 8px;font-size:12px}small{display:block;color:var(--mut)}.head small,summary small{display:block}hr{border:0;border-top:1px solid var(--bd2);margin:14px 0}.sw{display:flex;gap:12px;align-items:center}.sw span{flex:1}.sw input{appearance:none;width:52px;height:30px;border-radius:15px;margin:0;padding:0;flex:none;background:radial-gradient(circle at 15px 50%,#fff 10px,#444a5a 11px)}.sw input:checked{background:radial-gradient(circle at 37px 50%,#fff 10px,var(--a) 11px)}#themes{display:flex;justify-content:space-around}#themes button{width:42px;height:42px;border-radius:50%;border:3px solid var(--bd2)}#themes button.on{border-color:var(--fg)}#vname{float:right;color:var(--a)}#bgv{float:right}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}dialog textarea{-webkit-text-security:disc}dialog input,dialog select{width:100%;margin:4px 0 10px}
+.card{background:var(--card);border:1px solid var(--bd2);border-radius:16px;padding:14px;margin-bottom:10px;display:block}h4{color:var(--mut);letter-spacing:2px;margin:16px 4px 8px;font-size:12px}small{display:block;color:var(--mut)}.head small,summary small{display:block}hr{border:0;border-top:1px solid var(--bd2);margin:14px 0}.sw{display:flex;gap:12px;align-items:center}.sw span{flex:1}.sw input{appearance:none;width:52px;height:30px;border-radius:15px;margin:0;padding:0;flex:none;background:radial-gradient(circle at 15px 50%,#fff 10px,#444a5a 11px)}.sw input:checked{background:radial-gradient(circle at 37px 50%,#fff 10px,var(--a) 11px)}#themes{display:flex;justify-content:space-around}#themes button{width:42px;height:42px;border-radius:50%;border:3px solid var(--bd2)}#themes button.on{border-color:var(--fg)}#vname{float:right;color:var(--a)}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}dialog textarea{-webkit-text-security:disc}dialog input,dialog select{width:100%;margin:4px 0 10px}
 .modes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
 .modes button{padding:10px;font-size:13px;text-align:center}
 #expBox{width:92%;max-width:360px;height:auto;border:1px solid var(--bd);border-radius:18px;background:var(--card);padding:18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
@@ -38,6 +38,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
 .keyBox{margin-top:10px;padding:10px;border:1px dashed var(--bd);border-radius:12px;background:var(--ctrl);font-family:monospace;font-size:13px;word-break:break-all;white-space:pre-wrap}
 .iconBtn{padding:8px 10px;line-height:1}
+.saveLink{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:var(--a);color:#fff;text-decoration:none;font-weight:600}
 </style></head><body>
 <section id="home">
 <header><b id="appTitle">VOICEDUB STUDIO</b><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
@@ -51,7 +52,7 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 <header><button id="back" aria-label="Back">←</button><b id="title"></b><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
 <video id="v" controls playsinline></video>
 <div class="row"><select id="from" aria-label="Video language"></select><select id="to" aria-label="Dub language"></select></div>
-<div class="row"><button id="play">▶ Preview</button><button id="saveAudio" disabled>⬇ Audio</button><button id="saveSrt" disabled>⬇ SRT</button><button id="more" aria-label="Audio, SRT and import">⋮</button></div><label class="head" id="stats"><input id="all" type="checkbox" aria-label="Select all"><small id="count"></small><span id="picked"></span></label><div id="list"></div>
+<div class="row"><button id="saveAudio" disabled>⬇ Audio</button><button id="saveSrt" disabled>⬇ SRT</button><button id="more" aria-label="Audio, SRT and import">⋮</button></div><label class="head" id="stats"><input id="all" type="checkbox" aria-label="Select all"><small id="count"></small><span id="picked"></span></label><div id="list"></div>
 </section>
 <footer><div id="msg" role="status">Pick a video to start.</div><div id="prog" hidden><progress id="pbar"></progress><span id="pnum"></span><button id="halt">Stop</button></div>
 <div id="bar" hidden>
@@ -62,11 +63,11 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 </footer>
 
 <dialog id="expBox">
-<h3>🎬 Exporting Video</h3>
+<h3>🎬 Exporting Video (New Audio Only)</h3>
 <div id="expPct">0%</div>
 <progress id="expBar" max="100" value="0"></progress>
-<small id="expInfo">Preparing video and audio tracks...</small>
-<div class="row" style="margin-top:14px"><button type="button" id="expCancel">Cancel</button><a id="expSave" class="main" style="display:none;padding:11px;border-radius:12px;text-decoration:none;background:var(--a);color:#fff;font-weight:600" download="dubbed.mp4">⬇ Save Video</a></div>
+<small id="expInfo">Preparing video and new audio tracks...</small>
+<div class="row" style="margin-top:14px"><button type="button" id="expCancel">Cancel</button><a id="expSave" class="main" style="display:none;padding:11px;border-radius:12px;text-decoration:none;background:var(--a);color:#fff;font-weight:600" download="dubbed.mp4">⬇ Open / Save Video</a></div>
 </dialog>
 
 <dialog id="pd"><h3>Paste SRT</h3>
@@ -94,9 +95,9 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 
 <h4>AUDIO</h4>
 <div class="card"><label class="sw"><span>Cut the delay<small>Trims the silence around each voice clip so the dub starts on time.</small></span><input id="cut" type="checkbox" role="switch"></label>
+<hr><label class="sw"><span>Auto mute video<small>Automatically mutes the original video sound during playback and export.</small></span><input id="autoMute" type="checkbox" role="switch"></label>
 <hr><div>Voice <b id="vname"></b></div><div class="row"><button type="button" id="female">♀ Female</button><button type="button" id="male">♂ Male</button></div>
-<small>Used for every line unless you switch it in the editor.</small><select id="voice" hidden></select>
-<hr><label>Original sound <b id="bgv"></b><input id="bg" type="range" min="0" max="1" step="0.05" value="0.1"></label><small>Includes the original speech, in preview and export.</small></div>
+<small>Used for every line unless you switch it in the editor.</small><select id="voice" hidden></select></div>
 
 <h4>DISPLAY STYLE</h4>
 <div class="card">
@@ -134,8 +135,7 @@ $("from").value="Chinese";$("to").value="Khmer";
 const store={get(k,d){try{return localStorage.getItem(k)||d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const DEF={
   keys:store.get("keys",store.get("key","")),
-  server:store.get("server",""),
-  bg:store.get("bg","0.1")
+  server:store.get("server","")
 };
 for(const k in DEF){if($(k)){$(k).value=store.get(k,DEF[k]);$(k).oninput=()=>{store.set(k,$(k).value);updateStorageInfo()}}}
 const MODELS=[["gemini-3.8-flash","3.8 Flash"],["gemini-3.6-flash","3.6 Flash"],["gemini-3.5-flash-lite","3.5 Flash-Lite"],["gemini-3.1-flash-lite","3.1 Flash-Lite"]];
@@ -152,7 +152,8 @@ function setSex(i){$("voice").value=LANGS[$("to").value][1][i];store.set("voice-
 $("female").onclick=()=>setSex(0);$("male").onclick=()=>setSex(1);
 $("cut").checked=store.get("cut","1")==="1";
 $("cut").onchange=()=>{store.set("cut",$("cut").checked?"1":"0");lines.forEach(l=>l.buf=null);render()};
-const percent=()=>$("bgv").textContent=Math.round($("bg").value*100)+"%";percent();$("bg").addEventListener("input",percent);
+$("autoMute").checked=store.get("autoMute","1")==="1";
+$("autoMute").onchange=()=>{store.set("autoMute",$("autoMute").checked?"1":"0")};
 
 const MODES=[
   ["night","🌙","🌙 Night","#0f1117"],
@@ -304,7 +305,7 @@ $("test").onclick=async()=>{$("tested").textContent="Testing... a sleeping serve
   catch(e){$("tested").textContent="❌ "+e.message}};
 document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>{updateStorageInfo();$("set").showModal()});
 
-let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null;
+let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null,exporting=false,syncingPlay=false;
 const v=$("v"),say=t=>$("msg").textContent=t;
 const secs=t=>String(t).trim().split(/\s/)[0].replace(",",".").split(":").reduce((a,x)=>a*60+Number(x),0);
 const parse=text=>text.replace(/^\uFEFF/,"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>{
@@ -463,7 +464,7 @@ async function audio(){
 }
 async function task(fn){
   if(busy)return;halt();busy=true;
-  const els=[...document.querySelectorAll("#bar button,#more,#play,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear,.quickMode")];els.forEach(e=>e.disabled=true);
+  const els=[...document.querySelectorAll("#bar button,#more,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear,.quickMode")];els.forEach(e=>e.disabled=true);
   try{await fn()}catch(err){say("Error: "+err.message)}
   busy=false;els.forEach(e=>e.disabled=false);render();
 }
@@ -519,7 +520,7 @@ function generate(which){
       }
     }finally{$("prog").hidden=true}
     const long=lines.map((l,i)=>late(l)?i+1:0).filter(Boolean);
-    say(stopped?`Stopped after ${done} line(s).`:long.length?`Voice ready. Shorten the "delay" line(s): ${long.join(", ")}`:"Voice ready. Tap Preview or Export video.");
+    say(stopped?`Stopped after ${done} line(s).`:long.length?`Voice ready. Shorten the "delay" line(s): ${long.join(", ")}`:"Voice ready. Tap Play on video or Export video.");
   });
 }
 $("gen").onclick=()=>{
@@ -528,6 +529,7 @@ $("gen").onclick=()=>{
   generate(lines.map((l,i)=>l.out&&l.out.trim()&&(chosen?l.sel:!l.buf)?i:-1).filter(i=>i>=0));
 };
 $("halt").onclick=()=>{stopped=true;$("halt").disabled=true;say("Stopping after this line...")};
+
 function halt(){
   try{v.pause()}catch{}
   if(!session)return;
@@ -541,11 +543,81 @@ function halt(){
   v.muted=false;
   s.done?.();
 }
-$("expCancel").onclick=()=>{
-  halt();
-  if($("expBox").open)$("expBox").close();
-  say("Export cancelled");
-};
+
+function scheduleNewAudios(aCtx, outNode, startOffset, totalDur){
+  const nodes=[];
+  const t0=aCtx.currentTime;
+  lines.forEach((l,i)=>{
+    if(!l.buf)return;
+    const delaySec=l.start-startOffset;
+    if(delaySec+l.buf.duration<=0)return;
+    const n=aCtx.createBufferSource();
+    const next=lines[i+1]?.start??totalDur;
+    n.buffer=l.buf;
+    n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
+    n.connect(outNode);
+    if(delaySec>=0){
+      n.start(t0+delaySec);
+    }else{
+      n.start(t0,Math.min(l.buf.duration,-delaySec));
+    }
+    nodes.push(n);
+  });
+  return nodes;
+}
+
+// Play video with newly generated audios automatically when audios already exist
+async function playVideoWithNewAudios(){
+  if(!lines.some(l=>l.buf)||syncingPlay||exporting)return;
+  syncingPlay=true;
+  try{
+    if(session){
+      const prev=session;session=null;
+      prev.nodes.forEach(n=>{try{n.stop()}catch{}});
+      cancelAnimationFrame(prev.raf);
+      try{prev.out.disconnect()}catch{}
+    }
+    const a=await audio();
+    const out=a.createGain();
+    out.connect(a.destination);
+    v.muted=$("autoMute").checked;
+    const maxLineEnd=lines.reduce((m,l)=>Math.max(m,Number(l.end)||0),0);
+    const totalDur=(Number.isFinite(v.duration)&&v.duration>0)?v.duration:maxLineEnd;
+    const nodes=scheduleNewAudios(a,out,v.currentTime||0,totalDur);
+    session={nodes,out,raf:0,timer:0,recording:false,done:null};
+    v.onended=()=>halt();
+    v.onpause=()=>{if(session&&!v.ended&&!exporting)halt()};
+    say("Playing video with new audios...");
+  }catch(e){
+    say("Error: "+e.message);
+  }finally{
+    syncingPlay=false;
+  }
+}
+
+v.addEventListener("play",()=>{
+  if(lines.some(l=>l.buf)&&!exporting){
+    playVideoWithNewAudios();
+  }
+});
+
+// Build a full standalone dubbed video (video + new audios ONLY) via OfflineAudioContext + MediaRecorder
+async function renderNewAudioTrack(totalDur){
+  const sr=24000;
+  const len=Math.max(sr,Math.ceil(totalDur*sr));
+  const off=new OfflineAudioContext(1,len,sr);
+  lines.forEach((l,i)=>{
+    if(!l.buf)return;
+    const n=off.createBufferSource();
+    const next=lines[i+1]?.start??totalDur;
+    n.buffer=l.buf;
+    n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
+    n.connect(off.destination);
+    n.start(Math.max(0,l.start));
+  });
+  return await off.startRendering();
+}
+
 function pickRecorderType(){
   if(typeof MediaRecorder==="undefined")return "";
   const types=[
@@ -558,16 +630,32 @@ function pickRecorderType(){
   ];
   return types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch{return false}})||"";
 }
-async function run(record){
+
+function triggerAutoSave(url, filename){
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=filename;
+  a.rel="noopener";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>a.remove(),1000);
+}
+
+$("expCancel").onclick=()=>{
+  exporting=false;
+  halt();
+  if($("expBox").open)$("expBox").close();
+  say("Export cancelled");
+};
+
+async function exportVideoFull(){
   if(!file||!v.src)return say("Pick a video first");
   if(!lines.some(l=>l.buf))return say("Tap Generate first");
-  halt();
-  const a=await audio();
-  const out=a.createGain();
-  const s=session={nodes:[],out,raf:0,timer:0,recording:record};
-  let rec=null,chunks=[],canvas=null,dest=null,stream=null;
+  if(typeof MediaRecorder==="undefined")throw new Error("Video export is not supported in this browser");
 
-  // Ensure full video metadata and duration are loaded before playback/export
+  halt();
+  exporting=true;
+
   if(!Number.isFinite(v.duration)||v.duration<=0||!v.videoWidth){
     await new Promise(f=>{
       const ok=()=>{v.removeEventListener("loadedmetadata",ok);f()};
@@ -575,11 +663,30 @@ async function run(record){
       setTimeout(ok,1500);
     });
   }
+
   const maxLineEnd=lines.reduce((m,l)=>Math.max(m,Number(l.end)||0),0);
   const totalDur=(Number.isFinite(v.duration)&&v.duration>0)?v.duration:maxLineEnd;
+  if(!totalDur||totalDur<=0)throw new Error("Cannot determine video duration");
 
+  $("expPct").textContent="0%";
+  $("expBar").value=0;
+  $("expInfo").textContent="Mixing new audio track...";
+  $("expSave").style.display="none";
+  $("expCancel").textContent="Cancel";
+  $("expBox").showModal();
+
+  const renderedAudio=await renderNewAudioTrack(totalDur);
+  if(!exporting){if($("expBox").open)$("expBox").close();return;}
+
+  const a=await audio();
+  const dest=a.createMediaStreamDestination();
+  const audioSrc=a.createBufferSource();
+  audioSrc.buffer=renderedAudio;
+  audioSrc.connect(dest);
+
+  // Keep video muted during export if Auto mute video is enabled (and no original audio is mixed)
   v.pause();
-  v.muted=true;
+  v.muted=$("autoMute").checked?true:true;
   v.volume=0;
   v.currentTime=0;
   await new Promise(f=>{
@@ -589,142 +696,125 @@ async function run(record){
     setTimeout(ok,500);
   });
 
-  if(record){
-    if(typeof MediaRecorder==="undefined")throw new Error("Video export is not supported in this browser");
-    $("expPct").textContent="0%";
-    $("expBar").value=0;
-    $("expInfo").textContent=`Rendering full video (${totalDur.toFixed(1)}s)...`;
-    $("expSave").style.display="none";
-    $("expCancel").textContent="Cancel";
-    $("expBox").showModal();
+  const w=v.videoWidth||1280,h=v.videoHeight||720;
+  const canvas=document.createElement("canvas");
+  canvas.width=w;
+  canvas.height=h;
+  const g=canvas.getContext("2d");
+  g.fillStyle="#000";
+  g.fillRect(0,0,w,h);
 
-    const w=v.videoWidth||1280,h=v.videoHeight||720;
-    canvas=document.createElement("canvas");
-    canvas.width=w;
-    canvas.height=h;
-    const g=canvas.getContext("2d");
-    g.fillStyle="#000";
-    g.fillRect(0,0,w,h);
-    const draw=()=>{
-      if(session!==s)return;
-      if(v.readyState>=2)g.drawImage(v,0,0,w,h);
-      s.raf=requestAnimationFrame(draw);
-    };
-    draw();
-    dest=a.createMediaStreamDestination();
-    out.connect(dest);
-    const vStream=canvas.captureStream?canvas.captureStream(30):canvas.mozCaptureStream?canvas.mozCaptureStream(30):null;
-    if(!vStream)throw new Error("Canvas recording is not supported in this browser");
-    stream=new MediaStream([...vStream.getVideoTracks(),...dest.stream.getAudioTracks()]);
-    const type=pickRecorderType();
-    const opts=type?{mimeType:type,videoBitsPerSecond:4e6}:{videoBitsPerSecond:4e6};
-    rec=new MediaRecorder(stream,opts);
-    rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
-  }
-
-  out.connect(a.destination);
-
-  const bgLevel=Number($("bg").value);
-  if(bgLevel>0){
-    try{
-      const orig=await a.decodeAudioData(await file.arrayBuffer());
-      const n=a.createBufferSource(),g=a.createGain();
-      n.buffer=orig;
-      g.gain.value=bgLevel;
-      n.connect(g).connect(out);
-      s.nodes.push(n);
-    }catch{}
-  }
-
-  // Only stop preview when user pauses manually; during export keep playing through the entire duration
-  v.onpause=()=>{
-    if(session!==s||v.ended)return;
-    if(record){
-      if(v.currentTime<(totalDur-0.25))v.play().catch(()=>{});
-    }else{
-      halt();
-    }
+  let rafId=0;
+  const draw=()=>{
+    if(!exporting)return;
+    if(v.readyState>=2)g.drawImage(v,0,0,w,h);
+    rafId=requestAnimationFrame(draw);
   };
+  draw();
 
-  await v.play();
-  if(session!==s)return;
-  if(rec){
-    rec.start(250);
-    s.timer=setInterval(()=>{
-      if(session!==s)return;
-      const cur=v.currentTime||0;
-      const pct=totalDur>0?Math.min(99,Math.round((cur/totalDur)*100)):0;
-      $("expPct").textContent=pct+"%";
-      $("expBar").value=pct;
-      $("expInfo").textContent=`Exporting video... ${pct}% (${cur.toFixed(1)}s / ${totalDur.toFixed(1)}s)`;
-    },200);
-  }
+  const vStream=canvas.captureStream?canvas.captureStream(30):canvas.mozCaptureStream?canvas.mozCaptureStream(30):null;
+  if(!vStream)throw new Error("Canvas recording is not supported in this browser");
+  const stream=new MediaStream([...vStream.getVideoTracks(),...dest.stream.getAudioTracks()]);
 
-  const t0=a.currentTime;
-  s.nodes[0]?.start(t0);
-  lines.forEach((l,i)=>{
-    if(!l.buf)return;
-    const n=a.createBufferSource();
-    const next=lines[i+1]?.start??totalDur;
-    n.buffer=l.buf;
-    n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
-    n.connect(out);
-    n.start(t0+Math.max(0,l.start));
-    s.nodes.push(n);
-  });
+  const chunks=[];
+  const mimeType=pickRecorderType();
+  const rec=new MediaRecorder(stream,mimeType?{mimeType,videoBitsPerSecond:4e6}:{videoBitsPerSecond:4e6});
+  rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
 
-  say(record?`Exporting full video (${totalDur.toFixed(1)}s)...`:"Playing preview with dubbed audio...");
-  await new Promise(done=>{
-    s.done=done;
-    v.onended=()=>{
-      if(record&&rec&&rec.state==="recording"){
-        // Flush final video/audio frames before stopping MediaRecorder
-        setTimeout(()=>{if(session===s)halt()},350);
-      }else{
-        halt();
+  const timer=setInterval(()=>{
+    if(!exporting)return;
+    const cur=v.currentTime||0;
+    const pct=Math.min(99,Math.round((cur/totalDur)*100));
+    $("expPct").textContent=pct+"%";
+    $("expBar").value=pct;
+    $("expInfo").textContent=`Exporting full video... ${pct}% (${cur.toFixed(1)}s / ${totalDur.toFixed(1)}s)`;
+  },200);
+
+  await new Promise((resolve,reject)=>{
+    let settled=false;
+    const finish=()=>{
+      if(settled)return;
+      settled=true;
+      clearInterval(timer);
+      cancelAnimationFrame(rafId);
+      v.onended=null;
+      v.onpause=null;
+      try{audioSrc.stop()}catch{}
+      if(!exporting){
+        stream.getTracks().forEach(t=>t.stop());
+        return reject(new Error("Export cancelled"));
+      }
+      setTimeout(()=>{
+        if(rec.state!=="inactive"){
+          rec.onstop=()=>{
+            stream.getTracks().forEach(t=>t.stop());
+            resolve();
+          };
+          try{rec.requestData()}catch{}
+          try{rec.stop()}catch{stream.getTracks().forEach(t=>t.stop());resolve()}
+        }else{
+          stream.getTracks().forEach(t=>t.stop());
+          resolve();
+        }
+      },350);
+    };
+
+    v.onended=finish;
+    v.onpause=()=>{
+      if(exporting&&!v.ended&&(v.currentTime<(totalDur-0.25))){
+        v.play().catch(()=>{});
       }
     };
+
+    rec.start(250);
+    audioSrc.start(a.currentTime);
+    v.play().catch(err=>{
+      exporting=false;
+      finish();
+      reject(err);
+    });
   });
 
-  if(!rec)return;
-  const reachedEnd=v.ended||(totalDur>0&&v.currentTime>=(totalDur-0.35));
-  await new Promise(f=>{
-    if(rec.state==="inactive")return f();
-    rec.onstop=f;
-    try{rec.requestData()}catch{}
-    try{rec.stop()}catch{f()}
-  });
-  stream?.getTracks().forEach(t=>t.stop());
+  exporting=false;
+  v.muted=false;
 
-  if(!reachedEnd||!chunks.length){
+  if(!chunks.length){
     if($("expBox").open)$("expBox").close();
-    return say("Export cancelled or incomplete");
+    throw new Error("No video data recorded");
   }
+
+  const outMime=rec.mimeType||"video/mp4";
+  const ext=outMime.includes("mp4")?"mp4":"webm";
+  const filename="dubbed."+ext;
+  const blob=new Blob(chunks,{type:outMime});
+  const url=URL.createObjectURL(blob);
+  const mb=(blob.size/1048576).toFixed(1);
 
   $("expPct").textContent="100%";
   $("expBar").value=100;
-  const mime=rec.mimeType||"video/mp4";
-  const ext=mime.includes("mp4")?"mp4":"webm";
-  const blob=new Blob(chunks,{type:mime});
-  const url=URL.createObjectURL(blob);
-  const mb=(blob.size/1048576).toFixed(1);
-  $("expInfo").textContent=`Done! Full video (${totalDur.toFixed(1)}s · ${mb} MB)`;
+  $("expInfo").textContent=`Ready (${totalDur.toFixed(1)}s · ${mb} MB) — New audio only`;
   $("expCancel").textContent="Close";
   $("expSave").href=url;
-  $("expSave").download="dubbed."+ext;
-  $("expSave").textContent=`⬇ Save ${ext.toUpperCase()} (${mb} MB)`;
-  $("expSave").style.display="block";
+  $("expSave").download=filename;
+  $("expSave").textContent=`⬇ Open / Save ${filename} (${mb} MB)`;
+  $("expSave").style.display="inline-block";
 
-  const link=document.createElement("a");
-  link.href=url;
-  link.download="dubbed."+ext;
-  link.textContent=`⬇ Save dubbed.${ext} (${mb} MB)`;
-  link.style.color="var(--a)";
-  $("msg").replaceChildren(link);
-  link.click();
+  // Auto save video file, and keep a button/link so the user can open/save anytime
+  triggerAutoSave(url,filename);
+
+  const openBtn=document.createElement("a");
+  openBtn.href=url;
+  openBtn.download=filename;
+  openBtn.className="saveLink";
+  openBtn.textContent=`⬇ Open / Save ${filename} (${mb} MB)`;
+  $("msg").replaceChildren(openBtn);
 }
-$("play").onclick=()=>run(false).catch(e=>say("Error: "+e.message));
-$("exp").onclick=()=>task(()=>run(true)).catch(()=>{if($("expBox").open)$("expBox").close()});
+
+$("exp").onclick=()=>task(exportVideoFull).catch(e=>{
+  exporting=false;
+  if($("expBox").open)$("expBox").close();
+  say("Error: "+e.message);
+});
 v.ontimeupdate=()=>{[...$("list").children].forEach((d,i)=>d.classList.toggle("on",lines[i]&&v.currentTime>=lines[i].start&&v.currentTime<lines[i].end))};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
