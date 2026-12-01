@@ -75,7 +75,7 @@ Hindi:["hi",["hi-IN-SwaraNeural","hi-IN-MadhurNeural"]]};
 for(const n in LANGS){$("from").add(new Option(n,n));$("to").add(new Option(n,n))}
 $("from").value="Chinese";$("to").value="Khmer";
 const store={get(k,d){try{return localStorage.getItem(k)||d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-const DEF={keys:store.get("key",""),server:"",bg:"0.1"};
+const DEF={keys:store.get("keys",store.get("key","")),server:store.get("server",""),bg:store.get("bg","0.1")};
 for(const k in DEF){$(k).value=store.get(k,DEF[k]);$(k).oninput=()=>store.set(k,$(k).value)}
 const MODELS=[["gemini-3.8-flash","3.8 Flash"],["gemini-3.6-flash","3.6 Flash"],["gemini-3.5-flash-lite","3.5 Flash-Lite"],["gemini-3.1-flash-lite","3.1 Flash-Lite"]];
 let model=store.get("model",MODELS[0][0]);
@@ -97,17 +97,30 @@ function theme(c){document.documentElement.style.setProperty("--a",c);store.set(
   [...$("themes").children].forEach(b=>b.classList.toggle("on",b.dataset.c===c))}
 $("themes").replaceChildren(...COLOURS.map((c,i)=>{const b=document.createElement("button");b.type="button";b.dataset.c=c;b.style.background=c;b.ariaLabel="Theme "+(i+1);b.onclick=()=>theme(c);return b}));
 theme(store.get("theme",COLOURS[0]));
-const server=()=>$("server").value.trim().replace(/\/+$/,"");
+function server(){
+  let raw=$("server").value.trim().replace(/\/+$/,"");
+  if(!raw)return "";
+  if(!/^https?:\/\//i.test(raw))raw="https://"+raw;
+  return raw;
+}
 $("test").onclick=async()=>{$("tested").textContent="Testing... a sleeping server can take a minute";
-  try{const r=await fetch(server()+"/tts?voice=km-KH-SreymomNeural&text="+encodeURIComponent("សួស្តី"));
-    if(!r.ok)throw new Error(r.status+" "+await r.text());new Audio(URL.createObjectURL(await r.blob())).play();$("tested").textContent="✅ Voice server works"}
+  try{const base=server();if(!base)throw new Error("Enter a voice server URL first");
+    const r=await fetch(base+"/tts?voice=km-KH-SreymomNeural&text="+encodeURIComponent("សួស្តី"),{signal:AbortSignal.timeout(90000)});
+    if(!r.ok)throw new Error(r.status+" "+await r.text());
+    const blob=await r.blob();
+    if(!blob.size)throw new Error("Server returned empty audio");
+    await new Audio(URL.createObjectURL(blob)).play();
+    $("tested").textContent="✅ Voice server works";}
   catch(e){$("tested").textContent="❌ "+e.message}};
 document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>$("set").showModal());
 let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null;
 const v=$("v"),say=t=>$("msg").textContent=t;
 const secs=t=>String(t).trim().split(/\s/)[0].replace(",",".").split(":").reduce((a,x)=>a*60+Number(x),0);
-const parse=text=>text.replace(/^﻿/,"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>{
-  const r=b.split("\n"),i=r.findIndex(x=>x.includes("-->"));if(i<0)return null;
+const parse=text=>text.replace(/^﻿/,"").replace(//g,"").split(/
+\s*
+/).map(b=>{
+  const r=b.split("
+"),i=r.findIndex(x=>x.includes("-->"));if(i<0)return null;
   const [a,z]=r[i].split("-->");
   return {start:secs(a),end:secs(z),src:r.slice(i+1).join(" ").replace(/<[^>]+>/g,"").trim(),out:""};
 }).filter(l=>l&&l.src);
@@ -187,14 +200,12 @@ function json(j){
   if(a<0||z<a)throw new Error("The service did not return a list. Try again.");
   return JSON.parse(t.slice(a,z+1));
 }
-// free translation, with a backup service
 async function translate(text,from,to){
   try{const r=await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`);
     if(!r.ok)throw 0;return (await r.json())[0].map(x=>x[0]).join("")}
   catch{const r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`),j=await r.json();
     if(Number(j.responseStatus)!==200)throw new Error("Translation services failed. Try again later.");return j.responseData.translatedText}
 }
-// cut the silence Edge adds, so timing is measured on speech only
 function trim(b){
   const d=b.getChannelData(0);let a=0,z=d.length-1;
   while(a<z&&Math.abs(d[a])<.004)a++;while(z>a&&Math.abs(d[z])<.004)z--;
@@ -203,19 +214,24 @@ function trim(b){
 }
 async function edge(text,rate,voice){
   let fail;
+  const base=server();
   for(let n=0;n<3;n++){
-    try{const r=await fetch(`${server()}/tts?voice=${voice}&rate=${rate}&text=${encodeURIComponent(text)}`,{signal:AbortSignal.timeout(90000)});
-      if(!r.ok)throw new Error(r.status+" "+await r.text());const clip=await audio().decodeAudioData(await r.arrayBuffer());return $("cut").checked?trim(clip):clip}
-    catch(e){fail=e;await new Promise(f=>setTimeout(f,3000))}
+    try{
+      const r=await fetch(`${base}/tts?voice=${encodeURIComponent(voice)}&rate=${rate}&text=${encodeURIComponent(text)}`,{signal:AbortSignal.timeout(90000)});
+      if(!r.ok)throw new Error(r.status+" "+await r.text());
+      const arr=await r.arrayBuffer();
+      if(!arr.byteLength)throw new Error("Empty audio payload");
+      const clip=await audio().decodeAudioData(arr.slice(0));
+      return $("cut").checked?trim(clip):clip;
+    }catch(e){fail=e;await new Promise(f=>setTimeout(f,3000))}
   }
   throw new Error("Voice server: "+fail.message);
 }
-// speed up when too long for the gap, slow down when much shorter than the original line
 async function voiceLine(i){
   const l=lines[i],next=lines[i+1]?.start??(v.duration||l.end),room=Math.max(.4,next-l.start),spoken=Math.min(room,Math.max(.4,l.end-l.start));
-  const voice=lineVoice(l);let buf=await edge(l.out,0,voice),rate=0;
+  const voice=lineVoice(l);let buf=await edge(l.out.trim(),0,voice),rate=0;
   const target=buf.duration>room?room:buf.duration<spoken*.9?spoken:0;
-  if(target){rate=Math.round(Math.max(-30,Math.min(80,(buf.duration/target-1)*100)));if(rate)buf=await edge(l.out,rate,voice)}
+  if(target){rate=Math.round(Math.max(-30,Math.min(80,(buf.duration/target-1)*100)));if(rate)buf=await edge(l.out.trim(),rate,voice)}
   l.buf=buf;l.fit=rate;l.room=room;
 }
 function wav(data,rate){
@@ -225,7 +241,7 @@ function wav(data,rate){
   data.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Uint8Array(b.buffer);
 }
 const b64=u=>new Promise(f=>{const r=new FileReader();r.onload=()=>f(r.result.split(",")[1]);r.readAsDataURL(new Blob([u]))});
-const audio=()=>{ctx||=new AudioContext();ctx.resume();return ctx};
+const audio=()=>{ctx||=new AudioContext();if(ctx.state==="suspended")ctx.resume();return ctx};
 async function task(fn){
   if(busy)return;halt();busy=true;
   const els=[...document.querySelectorAll("#bar button,#more,#play,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear")];els.forEach(e=>e.disabled=true);
@@ -245,7 +261,11 @@ async function extract(){
 function download(data,type,name){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();
 }
-const srt=()=>lines.map((l,i)=>`${i+1}\n${stamp(l.start)} --> ${stamp(l.end)}\n${l.out||l.src}\n`).join("\n");
+const srt=()=>lines.map((l,i)=>`${i+1}
+${stamp(l.start)} --> ${stamp(l.end)}
+${l.out||l.src}
+`).join("
+");
 $("saveAudio").onclick=()=>download(sound,"audio/wav","audio.wav");
 $("saveSrt").onclick=()=>download(srt(),"application/x-subrip",lines.some(l=>l.out)?"translated.srt":"original.srt");
 $("ext").onclick=()=>task(async()=>{await extract();say(`Audio ready (${(sound.length/1048576).toFixed(1)} MB). Next: tap 2 SRT.`)});
@@ -270,13 +290,14 @@ $("to").onchange=()=>{voices();lines.forEach(l=>{l.out="";l.buf=null});render()}
 $("from").onchange=()=>{lines.forEach(l=>{l.out="";l.buf=null});render()};
 function generate(which){
   return task(async()=>{
-    if(!which.length)throw new Error("Nothing to create. Tick lines to create them again.");
+    if(!which.length)throw new Error("Nothing to create. Tick lines or clear selection to generate unvoiced lines.");
     if(!server()){$("set").showModal();throw new Error("Add the voice server link in Settings")}
     stopped=false;$("prog").hidden=false;$("halt").disabled=false;$("pbar").max=which.length;
     let done=0;
     try{
       for(const i of which){
         if(stopped)break;
+        if(!lines[i]?.out?.trim())continue;
         $("pbar").value=done;$("pnum").textContent=`${done}/${which.length}`;say(`Creating voice for line ${i+1}...`);
         lines[i].buf=null;await voiceLine(i);done++;render();
       }
@@ -286,9 +307,9 @@ function generate(which){
   });
 }
 $("gen").onclick=()=>{
-  if(!lines.some(l=>l.out))return say("Translate first");
+  if(!lines.some(l=>l.out&&l.out.trim()))return say("Translate first");
   const chosen=lines.some(l=>l.sel);
-  generate(lines.map((l,i)=>l.out&&(chosen?l.sel:!l.buf)?i:-1).filter(i=>i>=0));
+  generate(lines.map((l,i)=>l.out&&l.out.trim()&&(chosen?l.sel:!l.buf)?i:-1).filter(i=>i>=0));
 };
 $("halt").onclick=()=>{stopped=true;$("halt").disabled=true;say("Stopping after this line...")};
 function halt(){
@@ -309,7 +330,6 @@ async function run(record){
     rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:5e6});rec.ondataavailable=e=>chunks.push(e.data);
   }
   out.connect(a.destination);
-  // original sound, quiet, under the new voice
   try{const orig=await a.decodeAudioData(await file.arrayBuffer()),n=a.createBufferSource(),g=a.createGain();
     n.buffer=orig;g.gain.value=Number($("bg").value);n.connect(g).connect(out);s.nodes.push(n)}catch{}
   await v.play();if(session!==s)return;rec?.start(1000);
